@@ -256,8 +256,10 @@ function days(slot,i){
   for(let d=0;d<n;d++)out.push('LMSH'[((d-o)%4+4)%4]); return out;
 }
 const LIGHT=['jep','oph','vac'];
+const BACKUP=['Elect','LME','POCUS'];
+function isBackup(s){return BACKUP.includes(s.base);}
 function baseDays(slot,i){
-  if(LIGHT.includes(slot.cat))return Array(D.blocks[i].days).fill('');
+  if(LIGHT.includes(slot.cat)||isBackup(slot))return Array(D.blocks[i].days).fill('');
   if(slot.cat==='vamic'){const c=D.calls[i+'|'+slot.owner];return c?c.split('').map(ch=>ch==='x'?'x':'.'):null;}
   return days(slot,i);
 }
@@ -268,7 +270,7 @@ function wkinfo(slot,i,ov){
   const hasOv=!!(ov&&Object.keys(ov).length);
   if(slot.cat==='vac'&&!hasOv)return null;
   const ds=dsFor(slot,i,ov); if(!ds)return null;
-  const light=LIGHT.includes(slot.cat);
+  const light=LIGHT.includes(slot.cat)||isBackup(slot);
   if(slot.cat==='vamic')return {ds,w:[],offDays:0,blacks:0,light:false,vamic:true};
   const w=[]; let offDays=0,blacks=0;
   for(const s of [5,12]){ if(s+1>=ds.length)continue; const a=ds[s],b=ds[s+1];
@@ -286,6 +288,7 @@ function score(slot,i,forMe){
 }
 function offCount(slot,i,ov){
   if(['icu','nf','vamic','unk'].includes(slot.cat))return null;
+  if(isBackup(slot)){const b=dsFor(slot,i,ov);return b.filter((l,d)=>(l===''||l==='X')&&(d%7===5||d%7===6)).length;}
   if(slot.cat==='x')return 4;
   const ds=dsFor(slot,i,ov);
   if(slot.cat==='vac')return ds.filter(l=>l===''||l==='X').length;
@@ -485,7 +488,7 @@ function dayRule(p,day,o){
 function dayPartners(day,withRule){
   const res=[], jd=myJepDays(), ram=(day.i===5||day.i===6)?+pref.ram:1, wMine=W8[day.l]||2;
   for(const p of PARTNERS){
-    const ps=personSlots(p); if(ps[day.i].cat!=='jep')continue;
+    const ps=personSlots(p); const s0=ps[day.i]; if(!(s0.cat==='jep'||isBackup(s0)))continue;
     const ovP=dayOv(p.key); if(ovP[day.i]&&ovP[day.i][day.d]!==undefined)continue;
     const opts=[]; let unknown=false;
     for(const q of jd){
@@ -498,7 +501,7 @@ function dayPartners(day,withRule){
       opts.push(o);
     }
     opts.sort((a,b)=>Math.abs(a.their)-Math.abs(b.their)||a.j-b.j||a.dj-b.dj);
-    res.push({p,opts,unknown,br:unknown?dayRule(p,day,null):[]});
+    res.push({p,opts,unknown,backup:isBackup(s0),br:unknown?dayRule(p,day,null):[]});
   }
   res.sort((a,b)=>(b.opts.length?2:b.unknown?1:0)-(a.opts.length?2:a.unknown?1:0));
   return res;
@@ -507,7 +510,7 @@ function renderDays(){
   const intro=document.getElementById('dayintro'), list=document.getElementById('daylist'), box=document.getElementById('daycards');
   const withRule=document.getElementById('f-rule').checked;
   const jd=myJepDays(), work=myWorkDays();
-  intro.innerHTML='Only an intern on jeopardy that weekend is free to cover your day, and you pay it back on a weekend day of your later jeopardy block. '
+  intro.innerHTML='Only an intern on jeopardy, or on an elective with backup jeopardy, is free to cover your weekend day, and you pay it back on a weekend day of your later jeopardy block. '
     +(jd.length?'Your free jeopardy weekend days: <b>'+jd.map(q=>dname(q.j,q.dj)).join(', ')+'</b>.':'<span class="bad">You have no free jeopardy weekend days left in this plan, so there is nothing to pay back with.</span>')
     +' Each payback day costs you one day off in that 4-week block. The chiefs said weekend swaps are more flexible than block switches, but they still need to approve them.';
   if(!work.length){list.innerHTML='<div class="empty">No working weekend days left.</div>';box.innerHTML='';return;}
@@ -532,9 +535,9 @@ function renderDays(){
     let body='';
     if(x.opts.length) body=x.opts.map((o,k)=>'<div class="opt"><span>You work their <b>'+dname(o.j,o.dj)+'</b>: <span class="mono">'+o.slot.code+'</span> '+letterName(o.slot.cat,o.pl)+'</span><span class="meta">'+verdict(o.mine,false)+verdict(o.their,true)+'<button class="primary" data-dadd="'+idx+'|'+k+'">Add to plan</button></span>'+(o.br.length?'<p class="warn" style="width:100%">Breaks the 4-days-off rule: '+o.br.join('; ')+'.</p>':'')+'</div>').join('');
     if(x.unknown) body+='<div class="opt"><span class="note">Their schedule for '+[...new Set(myJepDays().map(q=>range(q.j)))].join(', ')+' is not loaded here, so ask what they work on those weekends.</span><span class="meta"><button data-dadd="'+idx+'|u">Add, payback to arrange</button></span></div>';
-    return '<article class="card"><div class="head"><div class="meta"><span class="who">'+p.name+'</span><span class="tag">'+ROLE[p.role]+'</span><span class="tag">on jeopardy '+range(day.i)+'</span></div></div>'+body+'</article>';
+    return '<article class="card"><div class="head"><div class="meta"><span class="who">'+p.name+'</span><span class="tag">'+ROLE[p.role]+'</span><span class="tag">'+(x.backup?'on elective with backup jeopardy ':'on jeopardy ')+range(day.i)+'</span></div></div>'+body+'</article>';
   }).join('');
-  if(none.length) out+='<p class="note">Also on jeopardy then, but they don\'t work any of your free jeopardy weekend days, so there is nothing for you to cover in return: '+none.map(x=>x.p.name).join(', ')+'.</p>';
+  if(none.length) out+='<p class="note">Also free that weekend, but they don\'t work any of your free jeopardy weekend days, so there is nothing for you to cover in return: '+none.map(x=>x.p.name).join(', ')+'.</p>';
   if(!usable.length&&!none.length) out+='<div class="empty">Nobody fits.</div>';
   box.innerHTML=out;
 }
