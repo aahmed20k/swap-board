@@ -211,8 +211,8 @@ let plan = [];
 let sel = 5;
 let shown = 40;
 let selDay = null;
-try{const s=JSON.parse(localStorage.getItem('swapboard')||'null'); if(s){Object.assign(pref,s.pref||{}); plan=s.plan||[];}}catch(e){}
-function save(){try{localStorage.setItem('swapboard',JSON.stringify({pref,plan}));}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem('swapboard-v2')||'null'); if(s){Object.assign(pref,s.pref||{}); plan=s.plan||[];}}catch(e){}
+function save(){try{localStorage.setItem('swapboard-v2',JSON.stringify({pref,plan}));}catch(e){}}
 
 const ME = D.people.find(p=>p.role==='me');
 const OTHERS = D.people.filter(p=>p.role!=='me'&&p.role!=='other');
