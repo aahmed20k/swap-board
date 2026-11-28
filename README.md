@@ -1,0 +1,12 @@
+# Intern Swap Board
+
+A single-page tool for finding schedule swaps in the 2026–27 intern year.
+
+Open `index.html` in a browser (or turn on GitHub Pages for this repo).
+
+- **Your schedule**: every remaining block with its daily call pattern and golden, silver and black weekends.
+- **Block trades**: pick a block you want out of and see every two-person trade, what each side gives up, how the weekends change, and the date it has to be arranged by. Trades that break the 4-days-off-per-4-week-block rule are hidden by default.
+- **Day swaps**: an intern on jeopardy covers one of your weekend days, and you pay it back on a weekend day of your own jeopardy block.
+- **Your plan**: stack trades and day swaps, see the result, and copy it as text for the chiefs.
+
+Rotation scores can be changed on the page. Schedules were read from Amion on Nov 25, 2026, so check Amion before asking anyone. All switches still go through the chiefs.
