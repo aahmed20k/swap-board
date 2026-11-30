@@ -130,6 +130,8 @@ tr.merow td{background:var(--accent-soft)}
 .dayhead{font-family:var(--display);font-size:17px;margin:4px 0 0}
 .opt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:1px dashed var(--line);padding-top:8px}
 .bad{color:var(--bad)}
+.nome .needme{display:none}
+.picker select{max-width:100%}
 .modal{position:fixed;inset:0;background:rgba(10,14,16,.55);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto;z-index:20}
 .modal[hidden]{display:none}
 .modal-card{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(640px,100%);display:flex;flex-direction:column;gap:10px}
@@ -147,10 +149,19 @@ tr.merow td{background:var(--accent-soft)}
 <main>
 <header>
   <h1>Intern Swap Board</h1>
-  <p class="sub">Pick the block you want out of. The board lists every intern you could trade with, what you would hand over in return, and how the weekends change for both of you. Schedules were read from Amion on Nov 25, 2026. Check Amion again before you ask anyone.</p>
+  <p class="sub">Choose your name, then pick the block you want out of. The board lists every intern you could trade with, what you would hand over in return, and how the weekends change for both of you. Schedules were read from Amion on Nov 25, 2026. Check Amion again before you ask anyone.</p>
 </header>
 
-<section class="panel">
+<section class="panel picker">
+  <div class="controls">
+    <label for="mepick"><b>Who are you?</b></label>
+    <select id="mepick"></select>
+    <label><input type="checkbox" id="fasting"> I'm fasting for Ramadan (about 2/8–3/9)</label>
+  </div>
+  <p class="note" style="margin-top:6px">Everything below is worked out from your schedule. Your plan and settings are saved in this browser only.</p>
+</section>
+
+<section class="panel needme">
   <h2>Your schedule</h2>
   <div class="strip" id="strip"></div>
   <div class="legend">
@@ -162,7 +173,7 @@ tr.merow td{background:var(--accent-soft)}
   <div id="planbox"></div>
 </section>
 
-<section>
+<section class="needme">
   <h2 id="tradehead">Block trades</h2>
   <div class="panel" style="margin-bottom:10px">
     <div class="controls">
@@ -178,14 +189,14 @@ tr.merow td{background:var(--accent-soft)}
     </div>
     <details style="margin-top:10px">
       <summary>How good is each rotation? Change these to match how you feel</summary>
-      <p class="note" style="margin-top:6px">Higher is better. The board assumes other interns feel the same way, which is a guess. The one exception is VA MICU, which has its own score for how others see it. The Ramadan multiplier only counts for you, in the 2/8 and 2/22 blocks.</p>
+      <p class="note" style="margin-top:6px">Higher is better. The board assumes other interns feel the same way, which is a guess. The one exception is VA MICU, which has its own score for how others see it. The Ramadan multiplier only counts if you tick the fasting box, in the 2/8 and 2/22 blocks.</p>
       <div class="prefs" id="prefs"></div>
     </details>
   </div>
   <div class="cards" id="cards"></div>
 </section>
 
-<section id="dayhead-anchor">
+<section id="dayhead-anchor" class="needme">
   <h2>Day swaps (weekend days)</h2>
   <div class="panel">
     <p class="note" id="dayintro"></p>
@@ -194,7 +205,7 @@ tr.merow td{background:var(--accent-soft)}
   <div class="cards" id="daycards" style="margin-top:10px"></div>
 </section>
 
-<section class="panel">
+<section class="panel needme">
   <h2>Everyone's remaining blocks</h2>
   <div class="gridwrap"><table id="grid"></table></div>
   <div class="legend">
@@ -220,7 +231,7 @@ tr.merow td{background:var(--accent-soft)}
 </div>
 
 <script>
-const D = {"calls":{"3|ME":"x..x..x..x..x."},"blocks":[{"id":"6B","start":"2026-11-30","days":14},{"id":"7A","start":"2026-12-14","days":14},{"id":"7B","start":"2026-12-28","days":14},{"id":"8A","start":"2027-01-11","days":14},{"id":"8B","start":"2027-01-25","days":14},{"id":"9A","start":"2027-02-08","days":14},{"id":"9B","start":"2027-02-22","days":14},{"id":"10A","start":"2027-03-08","days":14},{"id":"10B","start":"2027-03-22","days":14},{"id":"11A","start":"2027-04-05","days":14},{"id":"11B","start":"2027-04-19","days":14},{"id":"12A","start":"2027-05-03","days":14},{"id":"12B","start":"2027-05-17","days":14},{"id":"13A","start":"2027-05-31","days":14},{"id":"13B","start":"2027-06-14","days":10}],"people":[{"key":"Ahn","name":"Lucie Ahn","role":"prelim","rot":["Elect","Wright-I","Dwork-I","Jep-I","Rat-II","VaG-I","Cherniak-II","Jep-I","Elect","Elect","Elect","Carp-II","Cherniak-II","UHNF-I","Vac"]},{"key":"ME","name":"You","role":"me","rot":["Wearn-I","VANF-I","Vac","VAMIC-I","Hell-I","VaG-II","OphElect","VaG-I","OphElect","Jep-I","Hell-I","Wearn-II","Vac","Wright-I","OphElect"]},{"key":"Arline","name":"Andrea Arline","role":"oph","rot":["Carp-II","VaB-I","Vac","Carp-II","OphElect","VAMIC-I","UHNF-I","Vac","OphElect","VAMIC-I","OphElect","Dwork-I","Hell-I","Cherniak-I","OphElect"]},{"key":"Baillargeon","name":"Sophie Baillargeon","role":"oph","rot":["VaW-I","Jep-I","Cherniak-II","VaW-II","OphElect","VAMIC-I","Hell-I","Vac","Dwork-II","VaB-II","Jep-I","Carp-I","Rat-II","VaB-I","OphElect"]},{"key":"Ho","name":"Bing Ho","role":"oph","rot":["Elect","OphElect","Weis-I","Vac","Vac","OphElect","VAMIC-I","UHNF-I","VAMIC-I","Dwork-I","VaW-II","OphElect","VAMIC-I","Wearn-II","OphElect"]},{"key":"Nwosu","name":"Ikenna Nwosu","role":"oph","rot":["Naff-I","Cherniak-I","Wright-II","Rat-II","Jep-I","OphElect","UHNF-I","VAMIC-I","Vac","VaO-I","Rat-II","Wearn-I","OphElect","Jep-I","OphElect"]},{"key":"Yazji","name":"Isabella Yazji","role":"oph","rot":["OphElect","Rat-II","VaG-II","VAMIC-I","Weis-I","Vac","VaG-II","Wearn-I","Jep-I","VaW-II","VaO-II","Cherniak-II","Jep-I","Vac","OphElect"]},{"key":"Atobiloye","name":"Mariam Atobiloye","role":"prelim","rot":["VaB-I","Dwork-II","VaB-II","Elect","VAMIC-I","Weis-II","VANF-I","Carp-II","Elect","Weis-I","VaO-I","VaW-II","Vac","Dwork-I","UHNF-I"]},{"key":"Montgomery","name":"Brock Montgomery","role":"prelim","rot":["Jep-I","Hell-I","VANF-I","Elect","Cherniak-II","VaB-I","Wearn-II","Elect","Vac","VAMIC-I","Jep-I","Hell-I","Carp-I","VaO-I","Elect"]},{"key":"Moody","name":"Will Moody","role":"prelim","rot":["Rat-I","Elect","VaO-II","Jep-I","Jep-I","Vac","VaO-II","Elect","VAMIC-I","VaO-II","Carp-I","Wright-II","Jep-I","Carp-I","Elect"]},{"key":"Regan","name":"Matthew Regan","role":"prelim","rot":["Elect","Rat-I","Wearn-II","VaG-I","Hell-I","Cherniak-I","Elect","Weis-II","UHNF-I","Vac","VAMIC-I","Rat-II","VaB-II","Jep-I","VAMIC-I"]},{"key":"Ross","name":"Julia Ross","role":"prelim","rot":["Jep-I","Weis-II","VaW-I","VAMIC-I","Jep-I","VaB-II","Elect","VaG-II","Elect","Wright-II","Weis-I","VaB-I","Elect","Vac","VAMIC-I"]},{"key":"Aba Numai","name":"Abdulmalik Aba Numai","role":"cat","rot":["Elect","Amb-I","Naff-I","TT-I","UHMIC-I","PDB","Vac","VAMIC-I","VaO-I","Amb-I","Wright-II","Hell-I","UHNF-I","Amb-I","UHMIC-I"]},{"key":"Acheampong","name":"Irene Acheampong","role":"cat","rot":["Geri","Dwork-I","UHNF-I","Vac","UHCIC-I","Carp-I","VaB-II","PDB","Eckel","COE","COE","COE","COE","COE","COE"]},{"key":"Ahmed Lina","name":"Lina Ahmed","role":"cat","rot":["Amb-I","UHMIC-I","Hell-I","Vac","Amb-I","VaW-I","Rat-II","PDB","Vac","Elect","UHNF-I","Weis-I","Amb-I","UHMIC-I","VaW-II"]},{"key":"Alquhidan","name":"Mohamed Alquhidan","role":"cat","rot":["Vac","UHCIC-I","Amb-I","Hell-I","TT-I","Dwork-II","Amb-I","Vac","Hell-I","Wearn-I","PDB","UHMIC-I","VANF-I","VaW-II","Amb-I"]},{"key":"Bajer","name":"Aleksandra Bajer","role":"cat","rot":["UHCIC-I","VaW-I","Amb-I","Elect","Wearn-II","Weis-I","Amb-I","PDB","Amb-I","UHNF-I","Vac","Naff-I","VaW-II","Eckel","Amb-I"]},{"key":"Baskar","name":"Viknesh Baskar","role":"cat","rot":["VAMIC-I","Amb-I","Vac","Dwork-II","VaO-I","PDB","UHMIC-I","Cherniak-I","UHNF-I","Amb-I","Dwork-I","Hell-I","Vac","Amb-I","Wearn-I"]},{"key":"Bon","name":"Sarah Bon","role":"cat","rot":["Vac","Hell-I","UHMIC-I","Amb-I","Naff-II","UHMIC-I","Eckel","VaW-II","Dwork-I","VAMIC-I","PDB","Amb-I","Vac","Cherniak-II","UHMIC-I"]},{"key":"Botaka","name":"Noela Botaka","role":"cat","rot":["Geri","VaO-II","UHMIC-I","Amb-I","Eckel","Rat-I","Hell-I","PDB","Elect","Naff-I","Hell-I","Amb-I","Vac","Elect","UHMIC-I"]},{"key":"Braunrot","name":"Alexis Braunrot","role":"cat","rot":["VAVac","Elect","UHMIC-I","COE","COE","COE","COE","COE","COE","Dwork-II","PDB","VaW-I","Dwork-II","VAMIC-I","VaG-I"]},{"key":"Brooks","name":"Raimel Brooks","role":"cat","rot":["Hell-I","VaW-II","UHCIC-I","Amb-I","Wright-II","Rat-II","Elect","UHNF-I","Vac","Rat-II","PDB","Amb-I","Wright-I","Eckel","UHMIC-I"]},{"key":"Buddhavarapu","name":"Sravani Buddhavarapu","role":"cat","rot":["Eckel","Geri","UHNF-I","Amb-I","Elect","VANF-I","Vac","Amb-I","Weis-II","LME","PDB","Amb-I","Wearn-II","Rat-II","Hell-I"]},{"key":"Chakraborti","name":"Korak Chakraborti","role":"cat","rot":["Amb-I","Cherniak-II","VaW-II","Eckel","Amb-I","UHMIC-I","Carp-I","UHNF-I","Vac","Elect","PDB","VAMIC-I","Amb-I","Hell-I","Carp-I"]},{"key":"Coleman","name":"Ashley Coleman","role":"cat","rot":["Eckel","Amb-I","Geri","Weis-II","UHNF-I","PDB","Vac","UHCIC-I","Hell-I","Amb-I","Cherniak-I","UHMIC-I","Elect","Amb-I","VaO-II"]},{"key":"Fanous","name":"Kareem Fanous","role":"cat","rot":["Amb-I","VaG-I","Vac","UHCIC-I","Amb-I","Hell-I","VAMIC-I","Geri","VANF-I","Vac","PDB","Dwork-II","Amb-I","Hell-I","Elect"]},{"key":"Folk","name":"Sara Folk","role":"cat","rot":["Elect","Naff-II","Amb-I","Wright-II","Cherniak-I","UHCIC-I","Amb-I","UHMIC-I","Weis-I","Vac","PDB","VaG-II","Geri","VANF-I","Amb-I"]},{"key":"Garcia-Colon","name":"Carlos Garcia-Colon","role":"cat","rot":["Wearn-II","UHNF-I","Amb-I","UHMIC-I","VaB-II","PDB","Amb-I","Vac","UHMIC-I","Hell-I","Amb-I","Elect","UHMIC-I","Rat-I","Amb-I"]},{"key":"Ghanatios","name":"George Ghanatios","role":"cat","rot":["Amb-I","VAMIC-I","Carp-I","Vac","Amb-I","PDB","Geri","Vac","UHCIC-I","LME","UHMIC-I","Eckel","Amb-I","Wearn-I","Hell-I"]},{"key":"Gottschall","name":"Zachary Gottschall","role":"cat","rot":["UHNF-I","Elect","Wright-I","Amb-I","Geri","Elect","VAMIC-I","PDB","Vac","Cherniak-I","Dwork-II","Amb-I","VaB-I","UHMIC-I","Rat-II"]},{"key":"Grencewicz","name":"Dennis Grencewicz","role":"cat","rot":["Amb-I","Hell-I","TT-I","Cherniak-I","Amb-I","PDB","Carp-II","VANF-I","Elect","Vac","Geri","Cherniak-I","Amb-I","UHMIC-I","Naff-II"]},{"key":"Jennings","name":"Katherine Jennings","role":"cat","rot":["Cherniak-I","UHNF-I","Vac","Hell-I","VAMIC-I","Vac","UHMIC-I","PDB","VaO-II","COE","COE","COE","COE","COE","COE"]},{"key":"Karavidha","name":"Klevis Karavidha","role":"cat","rot":["UHMIC-I","VaB-II","Amb-I","VANF-I","Vac","VAMIC-I","Amb-I","Hell-I","Rat-II","UHCIC-I","PDB","Weis-II","Eckel","Hell-I","Amb-I"]},{"key":"Kasera","name":"Shalini Kasera","role":"cat","rot":["Amb-I","Wearn-II","Rat-I","Carp-I","Amb-I","Hell-I","Dwork-II","VaO-I","Vac","VaW-I","PDB","UHMIC-I","Amb-I","Elect","Geri"]},{"key":"Kashyap","name":"Anjali Kashyap","role":"cat","rot":["Amb-I","Wearn-I","Geri","VaW-I","Amb-I","Hell-I","Cherniak-I","PDB","Hell-I","UHNF-I","Vac","UHMIC-I","Amb-I","Elect","Wright-II"]},{"key":"Kfoury","name":"Peter Kfoury","role":"cat","rot":["Geri","Elect","UHMIC-I","Eckel","Vac","PDB","Naff-I","VaB-I","UHNF-I","COE","COE","COE","COE","COE","COE"]},{"key":"Kreider","name":"Loren Kreider","role":"cat","rot":["Elect","UHMIC-I","Naff-II","Amb-I","Geri","UHMIC-I","Weis-I","PDB","Wearn-II","Vac","VANF-I","Amb-I","Dwork-I","Elect","Wearn-II"]},{"key":"Maftah","name":"Abdallah Maftah","role":"cat","rot":["Wright-I","Weis-I","Amb-I","Vac","VaB-I","Dwork-I","Amb-I","Vac","VaG-I","UHMIC-I","PDB","VaB-II","UHNF-I","UHMIC-I","Amb-I"]},{"key":"Moradiya","name":"Pujan Moradiya","role":"cat","rot":["Elect","Amb-I","Cherniak-I","VaB-I","UHMIC-I","PDB","Weis-II","Hell-I","Wright-II","Amb-I","UHNF-I","Vac","UHMIC-I","Amb-I","Rat-I"]},{"key":"Mukherjee","name":"Rishav Mukherjee","role":"cat","rot":["Hell-I","VaG-II","Rat-II","Amb-I","Elect","VaW-II","TT-I","PDB","UHMIC-I","Carp-II","Vac","Amb-I","Weis-II","UHCIC-I","Eckel"]},{"key":"Ogunneye","name":"Qausarat Ogunneye","role":"cat","rot":["TT-I","Amb-I","VAMIC-I","Eckel","UHMIC-I","PDB","Hell-I","Dwork-I","Geri","Amb-I","Vac","VAMIC-I","Cherniak-I","Amb-I","Weis-I"]},{"key":"Ohagi","name":"Stephanie Ohagi","role":"cat","rot":["Elect","UHMIC-I","Eckel","Amb-I","VAMIC-I","PDB","Vac","VaW-I","Naff-II","Vac","Hell-I","Amb-I","VaW-I","UHMIC-I","UHNF-I"]},{"key":"Omer","name":"Mohamed Omer","role":"cat","rot":["Cherniak-II","Amb-I","Elect","VaB-II","Dwork-II","UHNF-I","Vac","UHMIC-I","Eckel","Amb-I","PDB","VANF-I","Vac","Amb-I","TT-I"]},{"key":"Osman","name":"Ilham Osman","role":"cat","rot":["Amb-I","UHMIC-I","Dwork-II","Rat-I","Amb-I","UHMIC-I","Vac","Carp-I","VaB-II","UHNF-I","PDB","Elect","Amb-I","Naff-II","Hell-I"]},{"key":"Owusu","name":"Nana Owusu","role":"cat","rot":["Weis-II","VAMIC-I","Hell-I","Amb-I","VaW-I","Vac","Wright-II","PDB","Cherniak-II","UHMIC-I","VaB-II","Amb-I","UHNF-I","Elect","Geri"]},{"key":"Ozcelik","name":"Cosku Ozcelik","role":"cat","rot":["Amb-I","Hell-I","Elect","VaG-II","Amb-I","PDB","UHCIC-I","Hell-I","Wearn-I","LME","UHNF-I","Vac","Amb-I","VaG-II","Carp-II"]},{"key":"Patel","name":"Shrey Patel","role":"cat","rot":["VaW-II","Amb-I","Eckel","Wearn-II","Hell-I","Amb-I","UHMIC-I","PDB","Hell-I","Amb-I","Vac","Geri","Carp-II","Amb-I","VaW-I"]},{"key":"Presutti","name":"Laura Presutti","role":"cat","rot":["UHNF-I","Elect","VaB-I","COE","COE","COE","COE","COE","COE","Vac","PDB","VAMIC-I","Hell-I","Weis-I","UHMIC-I"]},{"key":"Pritsky","name":"Nikol Pritsky","role":"cat","rot":["VaO-I","Carp-I","Vac","COE","COE","COE","COE","COE","COE","Elect","PDB","Wright-I","UHMIC-I","UHNF-I","Dwork-I"]},{"key":"Radwan","name":"Eman Radwan","role":"cat","rot":["UHMIC-I","Vac","Weis-II","Amb-I","Carp-II","UHNF-I","Elect","PDB","VaW-II","LME","UHCIC-I","Amb-I","Hell-I","Dwork-II","VaG-II"]},{"key":"Reasoner","name":"Seth Reasoner","role":"cat","rot":["Dwork-I","Wright-II","Amb-I","VaO-II","UHMIC-I","PDB","Amb-I","Dwork-II","Vac","Hell-I","Elect","VaO-II","UHMIC-I","UHNF-I","Amb-I"]},{"key":"Saroya","name":"Ghazi-Abdullah Saroya","role":"cat","rot":["VaO-II","Eckel","UHMIC-I","Amb-I","Weis-II","UHNF-I","Vac","VAMIC-I","TT-I","Elect","PDB","Amb-I","Naff-I","Geri","Dwork-II"]},{"key":"Sodhi","name":"Simrat Sodhi","role":"cat","rot":["Carp-I","Amb-I","Elect","Vac","VaO-II","PDB","Naff-II","Weis-I","Cherniak-I","Amb-I","UHMIC-I","Eckel","UHCIC-I","Amb-I","Hell-I"]},{"key":"Sypniewski","name":"Jacob Sypniewski","role":"cat","rot":["Hell-I","TT-I","Amb-I","UHNF-I","Elect","Vac","Amb-I","Naff-II","VaG-II","UHMIC-I","PDB","UHCIC-I","VaG-II","Vac","Amb-I"]},{"key":"Vemulapalli","name":"Sophia Vemulapalli","role":"cat","rot":["Weis-I","Amb-I","UHNF-I","Elect","Rat-I","PDB","Dwork-I","Rat-II","VaW-I","Amb-I","UHMIC-I","Vac","Eckel","Amb-I","UHCIC-I"]},{"key":"Ware","name":"Gardenier Ware","role":"cat","rot":["Amb-I","VaO-I","Vac","UHMIC-I","Amb-I","Hell-I","UHMIC-I","PDB","Eckel","Wearn-II","UHMIC-I","Naff-II","Amb-I","VaG-I","Weis-II"]},{"key":"Yahyavi","name":"Seyed Ashkan Yahyavi","role":"cat","rot":["UHMIC-I","Amb-I","VaG-I","Geri","VaW-II","PDB","Rat-I","UHMIC-I","Vac","Amb-I","Hell-I","Eckel","UHMIC-I","Amb-I","UHNF-I"]},{"key":"LAt","name":"Leena Attyani","role":"other","rot":["?","?","?","?","Carp-I","Jep-I","?","?","?","Hell-I","?","?","?","?","?"]},{"key":"KP","name":"Kierstan Pyle","role":"other","rot":["?","?","Wearn-I","VaO-I","?","Jep-I","?","?","?","Hell-I","?","?","?","?","?"]},{"key":"NS","name":"Nontpaat Sukhonpanich","role":"other","rot":["?","?","Jep-I","?","Hell-I","Jep-I","?","Hell-I","?","?","?","?","?","Hell-I","?"]},{"key":"DD","name":"Daniela Dominguez Peralta","role":"other","rot":["?","?","?","Dwork-I","VaG-I","?","Jep-I","Jep-I","?","?","?","?","?","?","?"]},{"key":"OH","name":"Omar Hameed","role":"other","rot":["?","?","Carp-II","Hell-I","?","?","Jep-I","?","?","?","?","?","?","?","?"]}],"hell":{"2|Owusu":"A","2|Ahmed Lina":"C","3|Alquhidan":"A","3|Jennings":"C","3|OH":"B","4|ME":"A","4|Patel":"B","4|Regan":"C","4|NS":"D","5|Kashyap":"A","5|Fanous":"B","5|Kasera":"C","5|Ware":"D","6|Baillargeon":"A","6|Ogunneye":"B","6|Botaka":"D","7|Karavidha":"A","7|Moradiya":"B","7|Ozcelik":"C","7|NS":"D","8|Alquhidan":"A","8|Coleman":"B","8|Kashyap":"C","8|Patel":"D","9|Garcia-Colon":"B","9|Reasoner":"C","9|LAt":"A","9|KP":"D","10|ME":"A","10|Botaka":"B","10|Ohagi":"C","10|Yahyavi":"D","11|Aba Numai":"A","11|Baskar":"B","11|Montgomery":"D","12|Arline":"A","12|Presutti":"B","12|Radwan":"C","13|Chakraborti":"A","13|Karavidha":"B","13|Fanous":"C","13|NS":"D","14|Buddhavarapu":"A","14|Ghanatios":"B","14|Osman":"C","14|Sodhi":"D"}};
+const D = {"calls":{"3|Ahmed Abdulla":"x..x..x..x..x."},"blocks":[{"id":"6B","start":"2026-11-30","days":14},{"id":"7A","start":"2026-12-14","days":14},{"id":"7B","start":"2026-12-28","days":14},{"id":"8A","start":"2027-01-11","days":14},{"id":"8B","start":"2027-01-25","days":14},{"id":"9A","start":"2027-02-08","days":14},{"id":"9B","start":"2027-02-22","days":14},{"id":"10A","start":"2027-03-08","days":14},{"id":"10B","start":"2027-03-22","days":14},{"id":"11A","start":"2027-04-05","days":14},{"id":"11B","start":"2027-04-19","days":14},{"id":"12A","start":"2027-05-03","days":14},{"id":"12B","start":"2027-05-17","days":14},{"id":"13A","start":"2027-05-31","days":14},{"id":"13B","start":"2027-06-14","days":10}],"people":[{"key":"Ahn","name":"Lucie Ahn","role":"prelim","rot":["Elect","Wright-I","Dwork-I","Jep-I","Rat-II","VaG-I","Cherniak-II","Jep-I","Elect","Elect","Elect","Carp-II","Cherniak-II","UHNF-I","Vac"]},{"key":"Ahmed Abdulla","name":"Abdulla Ahmed","role":"oph","rot":["Wearn-I","VANF-I","Vac","VAMIC-I","Hell-I","VaG-II","OphElect","VaG-I","OphElect","Jep-I","Hell-I","Wearn-II","Vac","Wright-I","OphElect"]},{"key":"Arline","name":"Andrea Arline","role":"oph","rot":["Carp-II","VaB-I","Vac","Carp-II","OphElect","VAMIC-I","UHNF-I","Vac","OphElect","VAMIC-I","OphElect","Dwork-I","Hell-I","Cherniak-I","OphElect"]},{"key":"Baillargeon","name":"Sophie Baillargeon","role":"oph","rot":["VaW-I","Jep-I","Cherniak-II","VaW-II","OphElect","VAMIC-I","Hell-I","Vac","Dwork-II","VaB-II","Jep-I","Carp-I","Rat-II","VaB-I","OphElect"]},{"key":"Ho","name":"Bing Ho","role":"oph","rot":["Elect","OphElect","Weis-I","Vac","Vac","OphElect","VAMIC-I","UHNF-I","VAMIC-I","Dwork-I","VaW-II","OphElect","VAMIC-I","Wearn-II","OphElect"]},{"key":"Nwosu","name":"Ikenna Nwosu","role":"oph","rot":["Naff-I","Cherniak-I","Wright-II","Rat-II","Jep-I","OphElect","UHNF-I","VAMIC-I","Vac","VaO-I","Rat-II","Wearn-I","OphElect","Jep-I","OphElect"]},{"key":"Yazji","name":"Isabella Yazji","role":"oph","rot":["OphElect","Rat-II","VaG-II","VAMIC-I","Weis-I","Vac","VaG-II","Wearn-I","Jep-I","VaW-II","VaO-II","Cherniak-II","Jep-I","Vac","OphElect"]},{"key":"Atobiloye","name":"Mariam Atobiloye","role":"prelim","rot":["VaB-I","Dwork-II","VaB-II","Elect","VAMIC-I","Weis-II","VANF-I","Carp-II","Elect","Weis-I","VaO-I","VaW-II","Vac","Dwork-I","UHNF-I"]},{"key":"Montgomery","name":"Brock Montgomery","role":"prelim","rot":["Jep-I","Hell-I","VANF-I","Elect","Cherniak-II","VaB-I","Wearn-II","Elect","Vac","VAMIC-I","Jep-I","Hell-I","Carp-I","VaO-I","Elect"]},{"key":"Moody","name":"Will Moody","role":"prelim","rot":["Rat-I","Elect","VaO-II","Jep-I","Jep-I","Vac","VaO-II","Elect","VAMIC-I","VaO-II","Carp-I","Wright-II","Jep-I","Carp-I","Elect"]},{"key":"Regan","name":"Matthew Regan","role":"prelim","rot":["Elect","Rat-I","Wearn-II","VaG-I","Hell-I","Cherniak-I","Elect","Weis-II","UHNF-I","Vac","VAMIC-I","Rat-II","VaB-II","Jep-I","VAMIC-I"]},{"key":"Ross","name":"Julia Ross","role":"prelim","rot":["Jep-I","Weis-II","VaW-I","VAMIC-I","Jep-I","VaB-II","Elect","VaG-II","Elect","Wright-II","Weis-I","VaB-I","Elect","Vac","VAMIC-I"]},{"key":"Aba Numai","name":"Abdulmalik Aba Numai","role":"cat","rot":["Elect","Amb-I","Naff-I","TT-I","UHMIC-I","PDB","Vac","VAMIC-I","VaO-I","Amb-I","Wright-II","Hell-I","UHNF-I","Amb-I","UHMIC-I"]},{"key":"Acheampong","name":"Irene Acheampong","role":"cat","rot":["Geri","Dwork-I","UHNF-I","Vac","UHCIC-I","Carp-I","VaB-II","PDB","Eckel","COE","COE","COE","COE","COE","COE"]},{"key":"Ahmed Lina","name":"Lina Ahmed","role":"cat","rot":["Amb-I","UHMIC-I","Hell-I","Vac","Amb-I","VaW-I","Rat-II","PDB","Vac","Elect","UHNF-I","Weis-I","Amb-I","UHMIC-I","VaW-II"]},{"key":"Alquhidan","name":"Mohamed Alquhidan","role":"cat","rot":["Vac","UHCIC-I","Amb-I","Hell-I","TT-I","Dwork-II","Amb-I","Vac","Hell-I","Wearn-I","PDB","UHMIC-I","VANF-I","VaW-II","Amb-I"]},{"key":"Bajer","name":"Aleksandra Bajer","role":"cat","rot":["UHCIC-I","VaW-I","Amb-I","Elect","Wearn-II","Weis-I","Amb-I","PDB","Amb-I","UHNF-I","Vac","Naff-I","VaW-II","Eckel","Amb-I"]},{"key":"Baskar","name":"Viknesh Baskar","role":"cat","rot":["VAMIC-I","Amb-I","Vac","Dwork-II","VaO-I","PDB","UHMIC-I","Cherniak-I","UHNF-I","Amb-I","Dwork-I","Hell-I","Vac","Amb-I","Wearn-I"]},{"key":"Bon","name":"Sarah Bon","role":"cat","rot":["Vac","Hell-I","UHMIC-I","Amb-I","Naff-II","UHMIC-I","Eckel","VaW-II","Dwork-I","VAMIC-I","PDB","Amb-I","Vac","Cherniak-II","UHMIC-I"]},{"key":"Botaka","name":"Noela Botaka","role":"cat","rot":["Geri","VaO-II","UHMIC-I","Amb-I","Eckel","Rat-I","Hell-I","PDB","Elect","Naff-I","Hell-I","Amb-I","Vac","Elect","UHMIC-I"]},{"key":"Braunrot","name":"Alexis Braunrot","role":"cat","rot":["VAVac","Elect","UHMIC-I","COE","COE","COE","COE","COE","COE","Dwork-II","PDB","VaW-I","Dwork-II","VAMIC-I","VaG-I"]},{"key":"Brooks","name":"Raimel Brooks","role":"cat","rot":["Hell-I","VaW-II","UHCIC-I","Amb-I","Wright-II","Rat-II","Elect","UHNF-I","Vac","Rat-II","PDB","Amb-I","Wright-I","Eckel","UHMIC-I"]},{"key":"Buddhavarapu","name":"Sravani Buddhavarapu","role":"cat","rot":["Eckel","Geri","UHNF-I","Amb-I","Elect","VANF-I","Vac","Amb-I","Weis-II","LME","PDB","Amb-I","Wearn-II","Rat-II","Hell-I"]},{"key":"Chakraborti","name":"Korak Chakraborti","role":"cat","rot":["Amb-I","Cherniak-II","VaW-II","Eckel","Amb-I","UHMIC-I","Carp-I","UHNF-I","Vac","Elect","PDB","VAMIC-I","Amb-I","Hell-I","Carp-I"]},{"key":"Coleman","name":"Ashley Coleman","role":"cat","rot":["Eckel","Amb-I","Geri","Weis-II","UHNF-I","PDB","Vac","UHCIC-I","Hell-I","Amb-I","Cherniak-I","UHMIC-I","Elect","Amb-I","VaO-II"]},{"key":"Fanous","name":"Kareem Fanous","role":"cat","rot":["Amb-I","VaG-I","Vac","UHCIC-I","Amb-I","Hell-I","VAMIC-I","Geri","VANF-I","Vac","PDB","Dwork-II","Amb-I","Hell-I","Elect"]},{"key":"Folk","name":"Sara Folk","role":"cat","rot":["Elect","Naff-II","Amb-I","Wright-II","Cherniak-I","UHCIC-I","Amb-I","UHMIC-I","Weis-I","Vac","PDB","VaG-II","Geri","VANF-I","Amb-I"]},{"key":"Garcia-Colon","name":"Carlos Garcia-Colon","role":"cat","rot":["Wearn-II","UHNF-I","Amb-I","UHMIC-I","VaB-II","PDB","Amb-I","Vac","UHMIC-I","Hell-I","Amb-I","Elect","UHMIC-I","Rat-I","Amb-I"]},{"key":"Ghanatios","name":"George Ghanatios","role":"cat","rot":["Amb-I","VAMIC-I","Carp-I","Vac","Amb-I","PDB","Geri","Vac","UHCIC-I","LME","UHMIC-I","Eckel","Amb-I","Wearn-I","Hell-I"]},{"key":"Gottschall","name":"Zachary Gottschall","role":"cat","rot":["UHNF-I","Elect","Wright-I","Amb-I","Geri","Elect","VAMIC-I","PDB","Vac","Cherniak-I","Dwork-II","Amb-I","VaB-I","UHMIC-I","Rat-II"]},{"key":"Grencewicz","name":"Dennis Grencewicz","role":"cat","rot":["Amb-I","Hell-I","TT-I","Cherniak-I","Amb-I","PDB","Carp-II","VANF-I","Elect","Vac","Geri","Cherniak-I","Amb-I","UHMIC-I","Naff-II"]},{"key":"Jennings","name":"Katherine Jennings","role":"cat","rot":["Cherniak-I","UHNF-I","Vac","Hell-I","VAMIC-I","Vac","UHMIC-I","PDB","VaO-II","COE","COE","COE","COE","COE","COE"]},{"key":"Karavidha","name":"Klevis Karavidha","role":"cat","rot":["UHMIC-I","VaB-II","Amb-I","VANF-I","Vac","VAMIC-I","Amb-I","Hell-I","Rat-II","UHCIC-I","PDB","Weis-II","Eckel","Hell-I","Amb-I"]},{"key":"Kasera","name":"Shalini Kasera","role":"cat","rot":["Amb-I","Wearn-II","Rat-I","Carp-I","Amb-I","Hell-I","Dwork-II","VaO-I","Vac","VaW-I","PDB","UHMIC-I","Amb-I","Elect","Geri"]},{"key":"Kashyap","name":"Anjali Kashyap","role":"cat","rot":["Amb-I","Wearn-I","Geri","VaW-I","Amb-I","Hell-I","Cherniak-I","PDB","Hell-I","UHNF-I","Vac","UHMIC-I","Amb-I","Elect","Wright-II"]},{"key":"Kfoury","name":"Peter Kfoury","role":"cat","rot":["Geri","Elect","UHMIC-I","Eckel","Vac","PDB","Naff-I","VaB-I","UHNF-I","COE","COE","COE","COE","COE","COE"]},{"key":"Kreider","name":"Loren Kreider","role":"cat","rot":["Elect","UHMIC-I","Naff-II","Amb-I","Geri","UHMIC-I","Weis-I","PDB","Wearn-II","Vac","VANF-I","Amb-I","Dwork-I","Elect","Wearn-II"]},{"key":"Maftah","name":"Abdallah Maftah","role":"cat","rot":["Wright-I","Weis-I","Amb-I","Vac","VaB-I","Dwork-I","Amb-I","Vac","VaG-I","UHMIC-I","PDB","VaB-II","UHNF-I","UHMIC-I","Amb-I"]},{"key":"Moradiya","name":"Pujan Moradiya","role":"cat","rot":["Elect","Amb-I","Cherniak-I","VaB-I","UHMIC-I","PDB","Weis-II","Hell-I","Wright-II","Amb-I","UHNF-I","Vac","UHMIC-I","Amb-I","Rat-I"]},{"key":"Mukherjee","name":"Rishav Mukherjee","role":"cat","rot":["Hell-I","VaG-II","Rat-II","Amb-I","Elect","VaW-II","TT-I","PDB","UHMIC-I","Carp-II","Vac","Amb-I","Weis-II","UHCIC-I","Eckel"]},{"key":"Ogunneye","name":"Qausarat Ogunneye","role":"cat","rot":["TT-I","Amb-I","VAMIC-I","Eckel","UHMIC-I","PDB","Hell-I","Dwork-I","Geri","Amb-I","Vac","VAMIC-I","Cherniak-I","Amb-I","Weis-I"]},{"key":"Ohagi","name":"Stephanie Ohagi","role":"cat","rot":["Elect","UHMIC-I","Eckel","Amb-I","VAMIC-I","PDB","Vac","VaW-I","Naff-II","Vac","Hell-I","Amb-I","VaW-I","UHMIC-I","UHNF-I"]},{"key":"Omer","name":"Mohamed Omer","role":"cat","rot":["Cherniak-II","Amb-I","Elect","VaB-II","Dwork-II","UHNF-I","Vac","UHMIC-I","Eckel","Amb-I","PDB","VANF-I","Vac","Amb-I","TT-I"]},{"key":"Osman","name":"Ilham Osman","role":"cat","rot":["Amb-I","UHMIC-I","Dwork-II","Rat-I","Amb-I","UHMIC-I","Vac","Carp-I","VaB-II","UHNF-I","PDB","Elect","Amb-I","Naff-II","Hell-I"]},{"key":"Owusu","name":"Nana Owusu","role":"cat","rot":["Weis-II","VAMIC-I","Hell-I","Amb-I","VaW-I","Vac","Wright-II","PDB","Cherniak-II","UHMIC-I","VaB-II","Amb-I","UHNF-I","Elect","Geri"]},{"key":"Ozcelik","name":"Cosku Ozcelik","role":"cat","rot":["Amb-I","Hell-I","Elect","VaG-II","Amb-I","PDB","UHCIC-I","Hell-I","Wearn-I","LME","UHNF-I","Vac","Amb-I","VaG-II","Carp-II"]},{"key":"Patel","name":"Shrey Patel","role":"cat","rot":["VaW-II","Amb-I","Eckel","Wearn-II","Hell-I","Amb-I","UHMIC-I","PDB","Hell-I","Amb-I","Vac","Geri","Carp-II","Amb-I","VaW-I"]},{"key":"Presutti","name":"Laura Presutti","role":"cat","rot":["UHNF-I","Elect","VaB-I","COE","COE","COE","COE","COE","COE","Vac","PDB","VAMIC-I","Hell-I","Weis-I","UHMIC-I"]},{"key":"Pritsky","name":"Nikol Pritsky","role":"cat","rot":["VaO-I","Carp-I","Vac","COE","COE","COE","COE","COE","COE","Elect","PDB","Wright-I","UHMIC-I","UHNF-I","Dwork-I"]},{"key":"Radwan","name":"Eman Radwan","role":"cat","rot":["UHMIC-I","Vac","Weis-II","Amb-I","Carp-II","UHNF-I","Elect","PDB","VaW-II","LME","UHCIC-I","Amb-I","Hell-I","Dwork-II","VaG-II"]},{"key":"Reasoner","name":"Seth Reasoner","role":"cat","rot":["Dwork-I","Wright-II","Amb-I","VaO-II","UHMIC-I","PDB","Amb-I","Dwork-II","Vac","Hell-I","Elect","VaO-II","UHMIC-I","UHNF-I","Amb-I"]},{"key":"Saroya","name":"Ghazi-Abdullah Saroya","role":"cat","rot":["VaO-II","Eckel","UHMIC-I","Amb-I","Weis-II","UHNF-I","Vac","VAMIC-I","TT-I","Elect","PDB","Amb-I","Naff-I","Geri","Dwork-II"]},{"key":"Sodhi","name":"Simrat Sodhi","role":"cat","rot":["Carp-I","Amb-I","Elect","Vac","VaO-II","PDB","Naff-II","Weis-I","Cherniak-I","Amb-I","UHMIC-I","Eckel","UHCIC-I","Amb-I","Hell-I"]},{"key":"Sypniewski","name":"Jacob Sypniewski","role":"cat","rot":["Hell-I","TT-I","Amb-I","UHNF-I","Elect","Vac","Amb-I","Naff-II","VaG-II","UHMIC-I","PDB","UHCIC-I","VaG-II","Vac","Amb-I"]},{"key":"Vemulapalli","name":"Sophia Vemulapalli","role":"cat","rot":["Weis-I","Amb-I","UHNF-I","Elect","Rat-I","PDB","Dwork-I","Rat-II","VaW-I","Amb-I","UHMIC-I","Vac","Eckel","Amb-I","UHCIC-I"]},{"key":"Ware","name":"Gardenier Ware","role":"cat","rot":["Amb-I","VaO-I","Vac","UHMIC-I","Amb-I","Hell-I","UHMIC-I","PDB","Eckel","Wearn-II","UHMIC-I","Naff-II","Amb-I","VaG-I","Weis-II"]},{"key":"Yahyavi","name":"Seyed Ashkan Yahyavi","role":"cat","rot":["UHMIC-I","Amb-I","VaG-I","Geri","VaW-II","PDB","Rat-I","UHMIC-I","Vac","Amb-I","Hell-I","Eckel","UHMIC-I","Amb-I","UHNF-I"]},{"key":"LAt","name":"Leena Attyani","role":"other","rot":["?","?","?","?","Carp-I","Jep-I","?","?","?","Hell-I","?","?","?","?","?"]},{"key":"KP","name":"Kierstan Pyle","role":"other","rot":["?","?","Wearn-I","VaO-I","?","Jep-I","?","?","?","Hell-I","?","?","?","?","?"]},{"key":"NS","name":"Nontpaat Sukhonpanich","role":"other","rot":["?","?","Jep-I","?","Hell-I","Jep-I","?","Hell-I","?","?","?","?","?","Hell-I","?"]},{"key":"DD","name":"Daniela Dominguez Peralta","role":"other","rot":["?","?","?","Dwork-I","VaG-I","?","Jep-I","Jep-I","?","?","?","?","?","?","?"]},{"key":"OH","name":"Omar Hameed","role":"other","rot":["?","?","Carp-II","Hell-I","?","?","Jep-I","?","?","?","?","?","?","?","?"]}],"hell":{"2|Owusu":"A","2|Ahmed Lina":"C","3|Alquhidan":"A","3|Jennings":"C","3|OH":"B","4|Ahmed Abdulla":"A","4|Patel":"B","4|Regan":"C","4|NS":"D","5|Kashyap":"A","5|Fanous":"B","5|Kasera":"C","5|Ware":"D","6|Baillargeon":"A","6|Ogunneye":"B","6|Botaka":"D","7|Karavidha":"A","7|Moradiya":"B","7|Ozcelik":"C","7|NS":"D","8|Alquhidan":"A","8|Coleman":"B","8|Kashyap":"C","8|Patel":"D","9|Garcia-Colon":"B","9|Reasoner":"C","9|LAt":"A","9|KP":"D","10|Ahmed Abdulla":"A","10|Botaka":"B","10|Ohagi":"C","10|Yahyavi":"D","11|Aba Numai":"A","11|Baskar":"B","11|Montgomery":"D","12|Arline":"A","12|Presutti":"B","12|Radwan":"C","13|Chakraborti":"A","13|Karavidha":"B","13|Fanous":"C","13|NS":"D","14|Buddhavarapu":"A","14|Ghanatios":"B","14|Osman":"C","14|Sodhi":"D"}};
 const WARD = {Carp:['A','C'],Dwork:['D','B'],Cherniak:['B','D'],Naff:['C','A'],Wearn:['B','D'],Wright:['C','A'],Rat:['D','B'],Weis:['A','C'],VaB:['C','A'],VaW:['A','C'],VaG:['D','B'],VaO:['B','D']};
 const FLIP = {A:'C',C:'A',B:'D',D:'B'};
 const FULL = {Carp:'Carpenter (ID)',Dwork:'Dworken (GI)',Cherniak:'Cherniak (pulm)',Naff:'Naff (gen med)',Wearn:'Wearn (gen med)',Wright:'Wright (gen med)',Rat:'Ratnoff (heme/onc)',Weis:'Weisman (onc)',VaB:'VA Blue',VaW:'VA White',VaG:'VA Green',VaO:'VA Orange',Hell:'Hellerstein (cards)',UHMIC:'UH MICU',VAMIC:'VA MICU',UHCIC:'UH CICU',UHNF:'UH nights',VANF:'VA nights',Jep:'Jeopardy',Vac:'Vacation',OphElect:'Ophtho elective','?':'Not loaded'};
@@ -232,15 +243,26 @@ let plan = [];
 let sel = 5;
 let shown = 40;
 let selDay = null;
-let sender = {name:'Abdulla Ahmed', intro:'one of the prelim ophthalmology interns at UH'};
 let emailEntry = null;
-try{const s=JSON.parse(localStorage.getItem('swapboard-v2')||'null'); if(s){Object.assign(pref,s.pref||{}); plan=s.plan||[]; if(s.sender)Object.assign(sender,s.sender);}}catch(e){}
-function save(){try{localStorage.setItem('swapboard-v2',JSON.stringify({pref,plan,sender}));}catch(e){}}
-
-const ME = D.people.find(p=>p.role==='me');
-const OTHERS = D.people.filter(p=>p.role!=='me'&&p.role!=='other');
-const PARTNERS = D.people.filter(p=>p.role!=='me');
 const byKey = {}; D.people.forEach(p=>byKey[p.key]=p);
+let store = {}; try{store=JSON.parse(localStorage.getItem('swapboard-v3')||'{}')||{};}catch(e){store={};}
+if(store.pref)Object.assign(pref,store.pref);
+store.users=store.users||{};
+let ME=null, OTHERS=[], PARTNERS=[], sender={name:'',intro:''}, fasting=false;
+function introFor(p){return {oph:'one of the prelim ophthalmology interns at UH',prelim:'one of the prelim interns at UH',cat:'one of the categorical medicine interns at UH'}[p.role]||'one of the interns at UH';}
+function validPlan(t){return byKey[t.who]&&t.who!==ME.key&&(t.type==='day'?(t.i>=0&&t.i<D.blocks.length):(t.blocks&&t.blocks.every(i=>i>=0&&i<D.blocks.length)));}
+function setMe(key){
+  ME=byKey[key];
+  OTHERS=D.people.filter(p=>p!==ME&&p.role!=='other');
+  PARTNERS=D.people.filter(p=>p!==ME);
+  const u=store.users[key]||{};
+  plan=(u.plan||[]).filter(validPlan);
+  sender=Object.assign({name:ME.name,intro:introFor(ME)},u.sender||{});
+  fasting=u.fasting!=null?u.fasting:(key==='Ahmed Abdulla');
+  selDay=null; shown=40; sel=defaultSel();
+}
+function save(){ if(!ME)return; store.pref=pref; store.me=ME.key; store.users[ME.key]={plan,sender,fasting}; try{localStorage.setItem('swapboard-v3',JSON.stringify(store));}catch(e){} }
+function ramOf(i){return fasting?RAM[i]:undefined;}
 const TODAY = new Date(); TODAY.setHours(0,0,0,0);
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const ROLE = {oph:'Ophtho prelim',prelim:'Prelim',cat:'Categorical',other:'Intern, other program'};
@@ -306,7 +328,7 @@ function score(slot,i,forMe){
   let v=pref[slot.cat]; if(v===undefined)return null; v=+v;
   if(slot.cat==='vamic'&&!forMe)v=+pref.vamicThem;
   const k=wkinfo(slot,i); if(k&&!k.light&&!k.vamic){v+= pref.wkOff*k.offDays - pref.black*k.blacks;}
-  if(forMe && (i===5||i===6)) v*=pref.ram;
+  if(forMe && fasting && (i===5||i===6)) v*=pref.ram;
   return v;
 }
 function offCount(slot,i,ov){
@@ -326,7 +348,7 @@ function blockPlan(){return plan.filter(t=>t.type!=='day');}
 function dayPlan(){return plan.filter(t=>t.type==='day');}
 function dayOv(key){const o={};const put=(i,d,l)=>{(o[i]=o[i]||{})[d]=l;};
   for(const t of dayPlan()){
-    if(key==='ME'){put(t.i,t.d,'X'); if(t.j!=null)put(t.j,t.dj,t.pl);}
+    if(key===ME.key){put(t.i,t.d,'X'); if(t.j!=null)put(t.j,t.dj,t.pl);}
     else if(key===t.who){put(t.i,t.d,t.ml); if(t.j!=null)put(t.j,t.dj,'X');}}
   return o;}
 function mySlots(){
@@ -341,7 +363,7 @@ function personSlots(p){
 }
 function usedBlocks(){const u=new Set();blockPlan().forEach(t=>t.blocks.forEach(i=>u.add(i)));dayPlan().forEach(t=>{u.add(t.i);if(t.j!=null)u.add(t.j);});return u;}
 function ruleBreaks(p,blocks){
-  const mine=mySlots(), theirs=personSlots(p), out=[], seen={}, ovM=dayOv('ME'), ovP=dayOv(p.key);
+  const mine=mySlots(), theirs=personSlots(p), out=[], seen={}, ovM=dayOv(ME.key), ovP=dayOv(p.key);
   for(const i of blocks){const t=mine[i]; mine[i]=theirs[i]; theirs[i]=t;}
   for(const i of blocks){const n=parseInt(D.blocks[i].id); if(seen[n])continue; seen[n]=1;
     const a=pairOff(mine,i,ovM), b=pairOff(theirs,i,ovP);
@@ -352,7 +374,7 @@ function ruleBreaks(p,blocks){
 const TRADE=['va','uhgm','uhsub','rat','hell','vamic','icu','nf','jep','vac'];
 function canDo(slot,taker,giver){
   if(TRADE.includes(slot.cat))return true;
-  if(slot.cat==='oph')return (taker.role==='oph'||taker.role==='me')&&(giver.role==='oph'||giver.role==='me');
+  if(slot.cat==='oph')return taker.role==='oph'&&giver.role==='oph';
   return false;
 }
 
@@ -372,16 +394,16 @@ function slotHTML(slot,i,cls){
 }
 
 function renderStrip(){
-  const cur=mySlots(), orig=D.blocks.map((b,i)=>slotOf(ME,i)), ov=dayOv('ME');
+  const cur=mySlots(), orig=D.blocks.map((b,i)=>slotOf(ME,i)), ov=dayOv(ME.key);
   document.getElementById('strip').innerHTML=D.blocks.map((b,i)=>{
-    const s=cur[i], ch=s.owner!=='ME';
+    const s=cur[i], ch=s.owner!==ME.key;
     const dtags=dayPlan().map(t=>t.i===i?'<span class="tag chg">'+md(addDays(d0(i),t.d))+' covered by '+first(byKey[t.who])+'</span>':(t.j===i?'<span class="tag chg">'+md(addDays(d0(i),t.dj))+' you cover '+first(byKey[t.who])+'</span>':'')).join('');
     return '<button class="blk c-'+s.cat+(i===sel?' sel':'')+(locked(i)?' locked':'')+'" data-blk="'+i+'" aria-pressed="'+(i===sel)+'">'
       +'<span class="top"><span><b class="mono">'+b.id+'</b> '+range(i)+'</span></span>'
       +'<span class="rot">'+s.code+'</span>'
       +(ch?'<span class="was">'+orig[i].code+'</span>':'')
       +daysHTML(s,i,ov[i])
-      +'<span class="wk">'+(RAM[i]?'<span class="tag ram">'+RAM[i]+'</span>':'')+(ch?'<span class="tag chg">from '+byKey[s.owner].name.split(' ').slice(-1)[0]+'</span>':'')+dtags+(locked(i)?'<span class="tag">locked</span>':'')+'</span>'
+      +'<span class="wk">'+(ramOf(i)?'<span class="tag ram">'+ramOf(i)+'</span>':'')+(ch?'<span class="tag chg">from '+byKey[s.owner].name.split(' ').slice(-1)[0]+'</span>':'')+dtags+(locked(i)?'<span class="tag">locked</span>':'')+'</span>'
       +'</button>';}).join('');
   renderPlan(cur);
 }
@@ -394,7 +416,7 @@ function dayLine(t){
 }
 function renderPlan(cur){
   const box=document.getElementById('planbox'); if(!plan.length){box.innerHTML='';return;}
-  const ov=dayOv('ME');
+  const ov=dayOv(ME.key);
   let run=0,maxRun=0;
   cur.forEach(s=>{ if(['va','uhgm','uhsub','rat','hell','vamic','icu','nf'].includes(s.cat)){run++;maxRun=Math.max(maxRun,run);}else run=0; });
   const items=plan.map((t,n)=>{
@@ -468,7 +490,7 @@ function renderCards(){
     if(t.blocks.length===1)notes.push('One-block ask. They get nothing back.');
     const rows=t.blocks.map(i=>{
       const m=slotOf(ME,i), a=slotOf(p,i);
-      return '<div class="trow"><div class="when"><b>'+D.blocks[i].id+'</b><br>'+range(i)+(RAM[i]?'<br><span class="tag ram">'+RAM[i]+'</span>':'')+'</div>'
+      return '<div class="trow"><div class="when"><b>'+D.blocks[i].id+'</b><br>'+range(i)+(ramOf(i)?'<br><span class="tag ram">'+ramOf(i)+'</span>':'')+'</div>'
         +'<div class="side"><span class="lbl">You</span><div class="move">'+slotHTML(m,i,'old')+'<span class="arrow">→</span>'+slotHTML(a,i)+'</div></div>'
         +'<div class="side"><span class="lbl">'+first(p)+'</span><div class="move">'+slotHTML(a,i,'old')+'<span class="arrow">→</span>'+slotHTML(m,i)+'</div></div></div>';
     }).join('');
@@ -485,19 +507,19 @@ function renderCards(){
 const W8={L:3,M:2,S:1.5,x:3};
 function letterName(cat,l){if(cat==='vamic'||l==='x')return 'call';return {L:'long call',M:'medium call',S:'short call'}[l]||'';}
 function myWorkDays(){
-  const cur=mySlots(), ov=dayOv('ME'), out=[];
+  const cur=mySlots(), ov=dayOv(ME.key), out=[];
   cur.forEach((s,i)=>{ if(LIGHT.includes(s.cat))return; const ds=dsFor(s,i,ov[i]); if(!ds)return;
     ds.forEach((l,d)=>{const dt=addDays(d0(i),d), w=dt.getDay(); if(w!==0&&w!==6)return; if(dt<TODAY)return; if(isWork(s.cat,l))out.push({i,d,l,dt,slot:s});});});
   return out;
 }
 function myJepDays(){
-  const cur=mySlots(), ov=dayOv('ME'), out=[];
+  const cur=mySlots(), ov=dayOv(ME.key), out=[];
   cur.forEach((s,i)=>{ if(s.cat!=='jep')return; const ds=dsFor(s,i,ov[i]);
     ds.forEach((l,d)=>{const dt=addDays(d0(i),d), w=dt.getDay(); if((w===0||w===6)&&l==='')out.push({j:i,dj:d,dt});});});
   return out;
 }
 function dayRule(p,day,o){
-  const meS=mySlots(), pS=personSlots(p), ovM=clone(dayOv('ME')), ovP=clone(dayOv(p.key));
+  const meS=mySlots(), pS=personSlots(p), ovM=clone(dayOv(ME.key)), ovP=clone(dayOv(p.key));
   const put=(ov,i,d,l)=>{(ov[i]=ov[i]||{})[d]=l;};
   put(ovM,day.i,day.d,'X'); put(ovP,day.i,day.d,day.l);
   if(o){put(ovM,o.j,o.dj,o.pl); put(ovP,o.j,o.dj,'X');}
@@ -509,7 +531,7 @@ function dayRule(p,day,o){
   return out;
 }
 function dayPartners(day,withRule){
-  const res=[], jd=myJepDays(), ram=(day.i===5||day.i===6)?+pref.ram:1, wMine=W8[day.l]||2;
+  const res=[], jd=myJepDays(), ram=(fasting&&(day.i===5||day.i===6))?+pref.ram:1, wMine=W8[day.l]||2;
   for(const p of PARTNERS){
     const ps=personSlots(p); const s0=ps[day.i]; if(!(s0.cat==='jep'||isBackup(s0)))continue;
     const ovP=dayOv(p.key); if(ovP[day.i]&&ovP[day.i][day.d]!==undefined)continue;
@@ -538,10 +560,10 @@ function renderDays(){
     +' Each payback day costs you one day off in that 4-week block. The chiefs said weekend swaps are more flexible than block switches, but they still need to approve them.';
   if(!work.length){list.innerHTML='<div class="empty">No working weekend days left.</div>';box.innerHTML='';return;}
   const keyOf=w=>w.i+'|'+w.d;
-  if(!selDay||!work.some(w=>keyOf(w)===selDay)){const r=work.find(w=>w.i===5)||work[0];selDay=keyOf(r);}
+  if(!selDay||!work.some(w=>keyOf(w)===selDay)){const r=work.find(w=>w.i===sel)||work[0];selDay=keyOf(r);}
   let html='', lastI=-1;
   for(const w of work){
-    if(w.i!==lastI){if(lastI>=0)html+='</div></div>';html+='<div class="daygrp"><span class="lbl">'+D.blocks[w.i].id+' '+range(w.i)+' · '+w.slot.code+(RAM[w.i]?' <span class="tag ram">'+RAM[w.i]+'</span>':'')+'</span><div class="daylist">';lastI=w.i;}
+    if(w.i!==lastI){if(lastI>=0)html+='</div></div>';html+='<div class="daygrp"><span class="lbl">'+D.blocks[w.i].id+' '+range(w.i)+' · '+w.slot.code+(ramOf(w.i)?' <span class="tag ram">'+ramOf(w.i)+'</span>':'')+'</span><div class="daylist">';lastI=w.i;}
     const n=dayPartners(w,withRule).filter(x=>x.opts.length||x.unknown).length;
     html+='<button class="daybtn'+(keyOf(w)===selDay?' sel':'')+'" data-day="'+keyOf(w)+'" aria-pressed="'+(keyOf(w)===selDay)+'"><b>'+dname(w.i,w.d)+'</b><span class="mono">'+letterName(w.slot.cat,w.l)+'</span><span class="note">'+(n?n+' can cover':'nobody free')+'</span></button>';
   }
@@ -568,7 +590,7 @@ function renderDays(){
 function renderGrid(){
   const rows=[ME].concat(OTHERS);
   const head='<tr><th>Intern</th>'+D.blocks.map((b,i)=>'<th>'+b.id+'<br>'+range(i)+'</th>').join('')+'</tr>';
-  const body=rows.map(p=>'<tr class="'+(p.role==='me'?'merow':'')+'"><td class="name">'+p.name+(p.role==='oph'?' (oph)':p.role==='prelim'?' (prelim)':'')+'</td>'+D.blocks.map((b,i)=>{
+  const body=rows.map(p=>'<tr class="'+(p===ME?'merow':'')+'"><td class="name">'+(p===ME?'You: ':'')+p.name+(p.role==='oph'?' (oph)':p.role==='prelim'?' (prelim)':'')+'</td>'+D.blocks.map((b,i)=>{
     const s=slotOf(p,i), k=wkinfo(s,i); const dot=(k&&!k.vamic)?(k.blacks?'<span class="dot bd" title="has a black weekend"></span>':((k.offDays>=3||k.w.every(x=>x.kind==='golden'))?'<span class="dot gd" title="good weekends"></span>':'')):'';
     return '<td class="t-'+s.cat+'"><span class="g">'+s.code+'</span>'+dot+'</td>';}).join('')+'</tr>').join('');
   document.getElementById('grid').innerHTML=head+body;
@@ -638,15 +660,35 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('emailbox').hidden)closeEmail();});
 document.addEventListener('input',e=>{
+  if(e.target.id==='mepick'){start(e.target.value);if(ME)window.scrollTo({top:0});return;}
+  if(e.target.id==='fasting'){if(ME){fasting=e.target.checked;save();renderAll();}return;}
   if(e.target.id==='em-name'||e.target.id==='em-intro'){sender.name=document.getElementById('em-name').value;sender.intro=document.getElementById('em-intro').value;save();
     if(emailEntry){document.getElementById('em-body').value=emailParts(emailEntry).body;}return;}
   if(e.target.dataset&&e.target.dataset.pref){const v=parseFloat(e.target.value);if(!isNaN(v)){pref[e.target.dataset.pref]=v;save();renderCards();renderDays();}return;}
   if(e.target.id&&e.target.id.startsWith('f-')){shown=40;renderCards();if(e.target.id==='f-rule')renderDays();}
 });
-plan=plan.filter(t=>byKey[t.who]&&(t.type==='day'?(t.i>=0&&t.i<D.blocks.length):(t.blocks&&t.blocks.every(i=>i>=0&&i<D.blocks.length))));
-if(locked(sel)){const i=D.blocks.findIndex((b,n)=>!locked(n));if(i>=0)sel=i;}
-renderPrefs();renderGrid();renderAll();
-
+function defaultSel(){
+  let best=-1,bv=1e9;
+  const r=slotOf(ME,5); if(fasting&&!locked(5)&&TRADE.includes(r.cat)&&!['jep','vac'].includes(r.cat))return 5;
+  D.blocks.forEach((b,i)=>{if(locked(i))return;const s=slotOf(ME,i);if(!TRADE.includes(s.cat)||s.cat==='jep'||s.cat==='vac')return;const v=score(s,i,false);if(v<bv){bv=v;best=i;}});
+  return best>=0?best:D.blocks.findIndex((b,n)=>!locked(n));
+}
+function renderPicker(){
+  const groups=[['oph','Ophtho prelims'],['prelim','Prelims'],['cat','Categoricals']];
+  const last=p=>p.name.split(' ').slice(-1)[0];
+  const sel=document.getElementById('mepick');
+  sel.innerHTML='<option value="">Choose your name</option>'+groups.map(([r,l])=>'<optgroup label="'+l+'">'+D.people.filter(p=>p.role===r).sort((a,b)=>last(a).localeCompare(last(b))).map(p=>'<option value="'+p.key+'">'+p.name+'</option>').join('')+'</optgroup>').join('');
+  sel.value=ME?ME.key:'';
+  document.getElementById('fasting').checked=!!fasting;
+  document.body.classList.toggle('nome',!ME);
+}
+function start(key){
+  if(key&&byKey[key]&&byKey[key].role!=='other'){setMe(key);save();}
+  else {ME=null;}
+  renderPicker();
+  if(ME){renderPrefs();renderGrid();renderAll();}
+}
+start(store.me);
 </script>
 </body>
 </html>

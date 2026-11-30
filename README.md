@@ -2,7 +2,7 @@
 
 A single-page tool for finding schedule swaps in the 2026–27 intern year.
 
-Open `index.html` in a browser (or turn on GitHub Pages for this repo).
+Open `index.html` in a browser (or turn on GitHub Pages for this repo), then choose your name at the top. Everything is worked out from that person's schedule, and each person's plan is saved separately in the browser.
 
 - **Your schedule**: every remaining block with its daily call pattern and golden, silver and black weekends.
 - **Block trades**: pick a block you want out of and see every two-person trade, what each side gives up, how the weekends change, and the date it has to be arranged by. Trades that break the 4-days-off-per-4-week-block rule are hidden by default.
