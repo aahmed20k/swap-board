@@ -130,6 +130,14 @@ tr.merow td{background:var(--accent-soft)}
 .dayhead{font-family:var(--display);font-size:17px;margin:4px 0 0}
 .opt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:1px dashed var(--line);padding-top:8px}
 .bad{color:var(--bad)}
+.modal{position:fixed;inset:0;background:rgba(10,14,16,.55);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto;z-index:20}
+.modal[hidden]{display:none}
+.modal-card{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(640px,100%);display:flex;flex-direction:column;gap:10px}
+.em-grid{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}
+.em-grid input{width:100%;min-width:0}
+#em-body{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;width:100%;resize:vertical;line-height:1.5}
+.em-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.plan-item .meta{display:flex;gap:6px;flex-shrink:0}
 .days span.sw{background:var(--accent-soft);color:var(--accent)}
 @media (max-width:640px){.trow{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -197,6 +205,19 @@ tr.merow td{background:var(--accent-soft)}
   </div>
 </section>
 </main>
+<div id="emailbox" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="em-title">
+    <h2 id="em-title">Email</h2>
+    <div class="em-grid">
+      <label for="em-name">Your name</label><input id="em-name" type="text">
+      <label for="em-intro">About you</label><input id="em-intro" type="text">
+      <label for="em-subj">Subject</label><input id="em-subj" type="text">
+    </div>
+    <textarea id="em-body" rows="13" aria-label="Email text"></textarea>
+    <p class="note">Edit anything above before you copy it. Your name and the line about you are remembered for next time.</p>
+    <div class="em-actions"><button class="primary" id="em-copy">Copy email</button><button id="em-copysubj">Copy subject</button><button id="em-close">Close</button><span class="note" id="em-msg"></span></div>
+  </div>
+</div>
 
 <script>
 const D = {"calls":{"3|ME":"x..x..x..x..x."},"blocks":[{"id":"6B","start":"2026-11-30","days":14},{"id":"7A","start":"2026-12-14","days":14},{"id":"7B","start":"2026-12-28","days":14},{"id":"8A","start":"2027-01-11","days":14},{"id":"8B","start":"2027-01-25","days":14},{"id":"9A","start":"2027-02-08","days":14},{"id":"9B","start":"2027-02-22","days":14},{"id":"10A","start":"2027-03-08","days":14},{"id":"10B","start":"2027-03-22","days":14},{"id":"11A","start":"2027-04-05","days":14},{"id":"11B","start":"2027-04-19","days":14},{"id":"12A","start":"2027-05-03","days":14},{"id":"12B","start":"2027-05-17","days":14},{"id":"13A","start":"2027-05-31","days":14},{"id":"13B","start":"2027-06-14","days":10}],"people":[{"key":"Ahn","name":"Lucie Ahn","role":"prelim","rot":["Elect","Wright-I","Dwork-I","Jep-I","Rat-II","VaG-I","Cherniak-II","Jep-I","Elect","Elect","Elect","Carp-II","Cherniak-II","UHNF-I","Vac"]},{"key":"ME","name":"You","role":"me","rot":["Wearn-I","VANF-I","Vac","VAMIC-I","Hell-I","VaG-II","OphElect","VaG-I","OphElect","Jep-I","Hell-I","Wearn-II","Vac","Wright-I","OphElect"]},{"key":"Arline","name":"Andrea Arline","role":"oph","rot":["Carp-II","VaB-I","Vac","Carp-II","OphElect","VAMIC-I","UHNF-I","Vac","OphElect","VAMIC-I","OphElect","Dwork-I","Hell-I","Cherniak-I","OphElect"]},{"key":"Baillargeon","name":"Sophie Baillargeon","role":"oph","rot":["VaW-I","Jep-I","Cherniak-II","VaW-II","OphElect","VAMIC-I","Hell-I","Vac","Dwork-II","VaB-II","Jep-I","Carp-I","Rat-II","VaB-I","OphElect"]},{"key":"Ho","name":"Bing Ho","role":"oph","rot":["Elect","OphElect","Weis-I","Vac","Vac","OphElect","VAMIC-I","UHNF-I","VAMIC-I","Dwork-I","VaW-II","OphElect","VAMIC-I","Wearn-II","OphElect"]},{"key":"Nwosu","name":"Ikenna Nwosu","role":"oph","rot":["Naff-I","Cherniak-I","Wright-II","Rat-II","Jep-I","OphElect","UHNF-I","VAMIC-I","Vac","VaO-I","Rat-II","Wearn-I","OphElect","Jep-I","OphElect"]},{"key":"Yazji","name":"Isabella Yazji","role":"oph","rot":["OphElect","Rat-II","VaG-II","VAMIC-I","Weis-I","Vac","VaG-II","Wearn-I","Jep-I","VaW-II","VaO-II","Cherniak-II","Jep-I","Vac","OphElect"]},{"key":"Atobiloye","name":"Mariam Atobiloye","role":"prelim","rot":["VaB-I","Dwork-II","VaB-II","Elect","VAMIC-I","Weis-II","VANF-I","Carp-II","Elect","Weis-I","VaO-I","VaW-II","Vac","Dwork-I","UHNF-I"]},{"key":"Montgomery","name":"Brock Montgomery","role":"prelim","rot":["Jep-I","Hell-I","VANF-I","Elect","Cherniak-II","VaB-I","Wearn-II","Elect","Vac","VAMIC-I","Jep-I","Hell-I","Carp-I","VaO-I","Elect"]},{"key":"Moody","name":"Will Moody","role":"prelim","rot":["Rat-I","Elect","VaO-II","Jep-I","Jep-I","Vac","VaO-II","Elect","VAMIC-I","VaO-II","Carp-I","Wright-II","Jep-I","Carp-I","Elect"]},{"key":"Regan","name":"Matthew Regan","role":"prelim","rot":["Elect","Rat-I","Wearn-II","VaG-I","Hell-I","Cherniak-I","Elect","Weis-II","UHNF-I","Vac","VAMIC-I","Rat-II","VaB-II","Jep-I","VAMIC-I"]},{"key":"Ross","name":"Julia Ross","role":"prelim","rot":["Jep-I","Weis-II","VaW-I","VAMIC-I","Jep-I","VaB-II","Elect","VaG-II","Elect","Wright-II","Weis-I","VaB-I","Elect","Vac","VAMIC-I"]},{"key":"Aba Numai","name":"Abdulmalik Aba Numai","role":"cat","rot":["Elect","Amb-I","Naff-I","TT-I","UHMIC-I","PDB","Vac","VAMIC-I","VaO-I","Amb-I","Wright-II","Hell-I","UHNF-I","Amb-I","UHMIC-I"]},{"key":"Acheampong","name":"Irene Acheampong","role":"cat","rot":["Geri","Dwork-I","UHNF-I","Vac","UHCIC-I","Carp-I","VaB-II","PDB","Eckel","COE","COE","COE","COE","COE","COE"]},{"key":"Ahmed Lina","name":"Lina Ahmed","role":"cat","rot":["Amb-I","UHMIC-I","Hell-I","Vac","Amb-I","VaW-I","Rat-II","PDB","Vac","Elect","UHNF-I","Weis-I","Amb-I","UHMIC-I","VaW-II"]},{"key":"Alquhidan","name":"Mohamed Alquhidan","role":"cat","rot":["Vac","UHCIC-I","Amb-I","Hell-I","TT-I","Dwork-II","Amb-I","Vac","Hell-I","Wearn-I","PDB","UHMIC-I","VANF-I","VaW-II","Amb-I"]},{"key":"Bajer","name":"Aleksandra Bajer","role":"cat","rot":["UHCIC-I","VaW-I","Amb-I","Elect","Wearn-II","Weis-I","Amb-I","PDB","Amb-I","UHNF-I","Vac","Naff-I","VaW-II","Eckel","Amb-I"]},{"key":"Baskar","name":"Viknesh Baskar","role":"cat","rot":["VAMIC-I","Amb-I","Vac","Dwork-II","VaO-I","PDB","UHMIC-I","Cherniak-I","UHNF-I","Amb-I","Dwork-I","Hell-I","Vac","Amb-I","Wearn-I"]},{"key":"Bon","name":"Sarah Bon","role":"cat","rot":["Vac","Hell-I","UHMIC-I","Amb-I","Naff-II","UHMIC-I","Eckel","VaW-II","Dwork-I","VAMIC-I","PDB","Amb-I","Vac","Cherniak-II","UHMIC-I"]},{"key":"Botaka","name":"Noela Botaka","role":"cat","rot":["Geri","VaO-II","UHMIC-I","Amb-I","Eckel","Rat-I","Hell-I","PDB","Elect","Naff-I","Hell-I","Amb-I","Vac","Elect","UHMIC-I"]},{"key":"Braunrot","name":"Alexis Braunrot","role":"cat","rot":["VAVac","Elect","UHMIC-I","COE","COE","COE","COE","COE","COE","Dwork-II","PDB","VaW-I","Dwork-II","VAMIC-I","VaG-I"]},{"key":"Brooks","name":"Raimel Brooks","role":"cat","rot":["Hell-I","VaW-II","UHCIC-I","Amb-I","Wright-II","Rat-II","Elect","UHNF-I","Vac","Rat-II","PDB","Amb-I","Wright-I","Eckel","UHMIC-I"]},{"key":"Buddhavarapu","name":"Sravani Buddhavarapu","role":"cat","rot":["Eckel","Geri","UHNF-I","Amb-I","Elect","VANF-I","Vac","Amb-I","Weis-II","LME","PDB","Amb-I","Wearn-II","Rat-II","Hell-I"]},{"key":"Chakraborti","name":"Korak Chakraborti","role":"cat","rot":["Amb-I","Cherniak-II","VaW-II","Eckel","Amb-I","UHMIC-I","Carp-I","UHNF-I","Vac","Elect","PDB","VAMIC-I","Amb-I","Hell-I","Carp-I"]},{"key":"Coleman","name":"Ashley Coleman","role":"cat","rot":["Eckel","Amb-I","Geri","Weis-II","UHNF-I","PDB","Vac","UHCIC-I","Hell-I","Amb-I","Cherniak-I","UHMIC-I","Elect","Amb-I","VaO-II"]},{"key":"Fanous","name":"Kareem Fanous","role":"cat","rot":["Amb-I","VaG-I","Vac","UHCIC-I","Amb-I","Hell-I","VAMIC-I","Geri","VANF-I","Vac","PDB","Dwork-II","Amb-I","Hell-I","Elect"]},{"key":"Folk","name":"Sara Folk","role":"cat","rot":["Elect","Naff-II","Amb-I","Wright-II","Cherniak-I","UHCIC-I","Amb-I","UHMIC-I","Weis-I","Vac","PDB","VaG-II","Geri","VANF-I","Amb-I"]},{"key":"Garcia-Colon","name":"Carlos Garcia-Colon","role":"cat","rot":["Wearn-II","UHNF-I","Amb-I","UHMIC-I","VaB-II","PDB","Amb-I","Vac","UHMIC-I","Hell-I","Amb-I","Elect","UHMIC-I","Rat-I","Amb-I"]},{"key":"Ghanatios","name":"George Ghanatios","role":"cat","rot":["Amb-I","VAMIC-I","Carp-I","Vac","Amb-I","PDB","Geri","Vac","UHCIC-I","LME","UHMIC-I","Eckel","Amb-I","Wearn-I","Hell-I"]},{"key":"Gottschall","name":"Zachary Gottschall","role":"cat","rot":["UHNF-I","Elect","Wright-I","Amb-I","Geri","Elect","VAMIC-I","PDB","Vac","Cherniak-I","Dwork-II","Amb-I","VaB-I","UHMIC-I","Rat-II"]},{"key":"Grencewicz","name":"Dennis Grencewicz","role":"cat","rot":["Amb-I","Hell-I","TT-I","Cherniak-I","Amb-I","PDB","Carp-II","VANF-I","Elect","Vac","Geri","Cherniak-I","Amb-I","UHMIC-I","Naff-II"]},{"key":"Jennings","name":"Katherine Jennings","role":"cat","rot":["Cherniak-I","UHNF-I","Vac","Hell-I","VAMIC-I","Vac","UHMIC-I","PDB","VaO-II","COE","COE","COE","COE","COE","COE"]},{"key":"Karavidha","name":"Klevis Karavidha","role":"cat","rot":["UHMIC-I","VaB-II","Amb-I","VANF-I","Vac","VAMIC-I","Amb-I","Hell-I","Rat-II","UHCIC-I","PDB","Weis-II","Eckel","Hell-I","Amb-I"]},{"key":"Kasera","name":"Shalini Kasera","role":"cat","rot":["Amb-I","Wearn-II","Rat-I","Carp-I","Amb-I","Hell-I","Dwork-II","VaO-I","Vac","VaW-I","PDB","UHMIC-I","Amb-I","Elect","Geri"]},{"key":"Kashyap","name":"Anjali Kashyap","role":"cat","rot":["Amb-I","Wearn-I","Geri","VaW-I","Amb-I","Hell-I","Cherniak-I","PDB","Hell-I","UHNF-I","Vac","UHMIC-I","Amb-I","Elect","Wright-II"]},{"key":"Kfoury","name":"Peter Kfoury","role":"cat","rot":["Geri","Elect","UHMIC-I","Eckel","Vac","PDB","Naff-I","VaB-I","UHNF-I","COE","COE","COE","COE","COE","COE"]},{"key":"Kreider","name":"Loren Kreider","role":"cat","rot":["Elect","UHMIC-I","Naff-II","Amb-I","Geri","UHMIC-I","Weis-I","PDB","Wearn-II","Vac","VANF-I","Amb-I","Dwork-I","Elect","Wearn-II"]},{"key":"Maftah","name":"Abdallah Maftah","role":"cat","rot":["Wright-I","Weis-I","Amb-I","Vac","VaB-I","Dwork-I","Amb-I","Vac","VaG-I","UHMIC-I","PDB","VaB-II","UHNF-I","UHMIC-I","Amb-I"]},{"key":"Moradiya","name":"Pujan Moradiya","role":"cat","rot":["Elect","Amb-I","Cherniak-I","VaB-I","UHMIC-I","PDB","Weis-II","Hell-I","Wright-II","Amb-I","UHNF-I","Vac","UHMIC-I","Amb-I","Rat-I"]},{"key":"Mukherjee","name":"Rishav Mukherjee","role":"cat","rot":["Hell-I","VaG-II","Rat-II","Amb-I","Elect","VaW-II","TT-I","PDB","UHMIC-I","Carp-II","Vac","Amb-I","Weis-II","UHCIC-I","Eckel"]},{"key":"Ogunneye","name":"Qausarat Ogunneye","role":"cat","rot":["TT-I","Amb-I","VAMIC-I","Eckel","UHMIC-I","PDB","Hell-I","Dwork-I","Geri","Amb-I","Vac","VAMIC-I","Cherniak-I","Amb-I","Weis-I"]},{"key":"Ohagi","name":"Stephanie Ohagi","role":"cat","rot":["Elect","UHMIC-I","Eckel","Amb-I","VAMIC-I","PDB","Vac","VaW-I","Naff-II","Vac","Hell-I","Amb-I","VaW-I","UHMIC-I","UHNF-I"]},{"key":"Omer","name":"Mohamed Omer","role":"cat","rot":["Cherniak-II","Amb-I","Elect","VaB-II","Dwork-II","UHNF-I","Vac","UHMIC-I","Eckel","Amb-I","PDB","VANF-I","Vac","Amb-I","TT-I"]},{"key":"Osman","name":"Ilham Osman","role":"cat","rot":["Amb-I","UHMIC-I","Dwork-II","Rat-I","Amb-I","UHMIC-I","Vac","Carp-I","VaB-II","UHNF-I","PDB","Elect","Amb-I","Naff-II","Hell-I"]},{"key":"Owusu","name":"Nana Owusu","role":"cat","rot":["Weis-II","VAMIC-I","Hell-I","Amb-I","VaW-I","Vac","Wright-II","PDB","Cherniak-II","UHMIC-I","VaB-II","Amb-I","UHNF-I","Elect","Geri"]},{"key":"Ozcelik","name":"Cosku Ozcelik","role":"cat","rot":["Amb-I","Hell-I","Elect","VaG-II","Amb-I","PDB","UHCIC-I","Hell-I","Wearn-I","LME","UHNF-I","Vac","Amb-I","VaG-II","Carp-II"]},{"key":"Patel","name":"Shrey Patel","role":"cat","rot":["VaW-II","Amb-I","Eckel","Wearn-II","Hell-I","Amb-I","UHMIC-I","PDB","Hell-I","Amb-I","Vac","Geri","Carp-II","Amb-I","VaW-I"]},{"key":"Presutti","name":"Laura Presutti","role":"cat","rot":["UHNF-I","Elect","VaB-I","COE","COE","COE","COE","COE","COE","Vac","PDB","VAMIC-I","Hell-I","Weis-I","UHMIC-I"]},{"key":"Pritsky","name":"Nikol Pritsky","role":"cat","rot":["VaO-I","Carp-I","Vac","COE","COE","COE","COE","COE","COE","Elect","PDB","Wright-I","UHMIC-I","UHNF-I","Dwork-I"]},{"key":"Radwan","name":"Eman Radwan","role":"cat","rot":["UHMIC-I","Vac","Weis-II","Amb-I","Carp-II","UHNF-I","Elect","PDB","VaW-II","LME","UHCIC-I","Amb-I","Hell-I","Dwork-II","VaG-II"]},{"key":"Reasoner","name":"Seth Reasoner","role":"cat","rot":["Dwork-I","Wright-II","Amb-I","VaO-II","UHMIC-I","PDB","Amb-I","Dwork-II","Vac","Hell-I","Elect","VaO-II","UHMIC-I","UHNF-I","Amb-I"]},{"key":"Saroya","name":"Ghazi-Abdullah Saroya","role":"cat","rot":["VaO-II","Eckel","UHMIC-I","Amb-I","Weis-II","UHNF-I","Vac","VAMIC-I","TT-I","Elect","PDB","Amb-I","Naff-I","Geri","Dwork-II"]},{"key":"Sodhi","name":"Simrat Sodhi","role":"cat","rot":["Carp-I","Amb-I","Elect","Vac","VaO-II","PDB","Naff-II","Weis-I","Cherniak-I","Amb-I","UHMIC-I","Eckel","UHCIC-I","Amb-I","Hell-I"]},{"key":"Sypniewski","name":"Jacob Sypniewski","role":"cat","rot":["Hell-I","TT-I","Amb-I","UHNF-I","Elect","Vac","Amb-I","Naff-II","VaG-II","UHMIC-I","PDB","UHCIC-I","VaG-II","Vac","Amb-I"]},{"key":"Vemulapalli","name":"Sophia Vemulapalli","role":"cat","rot":["Weis-I","Amb-I","UHNF-I","Elect","Rat-I","PDB","Dwork-I","Rat-II","VaW-I","Amb-I","UHMIC-I","Vac","Eckel","Amb-I","UHCIC-I"]},{"key":"Ware","name":"Gardenier Ware","role":"cat","rot":["Amb-I","VaO-I","Vac","UHMIC-I","Amb-I","Hell-I","UHMIC-I","PDB","Eckel","Wearn-II","UHMIC-I","Naff-II","Amb-I","VaG-I","Weis-II"]},{"key":"Yahyavi","name":"Seyed Ashkan Yahyavi","role":"cat","rot":["UHMIC-I","Amb-I","VaG-I","Geri","VaW-II","PDB","Rat-I","UHMIC-I","Vac","Amb-I","Hell-I","Eckel","UHMIC-I","Amb-I","UHNF-I"]},{"key":"LAt","name":"Leena Attyani","role":"other","rot":["?","?","?","?","Carp-I","Jep-I","?","?","?","Hell-I","?","?","?","?","?"]},{"key":"KP","name":"Kierstan Pyle","role":"other","rot":["?","?","Wearn-I","VaO-I","?","Jep-I","?","?","?","Hell-I","?","?","?","?","?"]},{"key":"NS","name":"Nontpaat Sukhonpanich","role":"other","rot":["?","?","Jep-I","?","Hell-I","Jep-I","?","Hell-I","?","?","?","?","?","Hell-I","?"]},{"key":"DD","name":"Daniela Dominguez Peralta","role":"other","rot":["?","?","?","Dwork-I","VaG-I","?","Jep-I","Jep-I","?","?","?","?","?","?","?"]},{"key":"OH","name":"Omar Hameed","role":"other","rot":["?","?","Carp-II","Hell-I","?","?","Jep-I","?","?","?","?","?","?","?","?"]}],"hell":{"2|Owusu":"A","2|Ahmed Lina":"C","3|Alquhidan":"A","3|Jennings":"C","3|OH":"B","4|ME":"A","4|Patel":"B","4|Regan":"C","4|NS":"D","5|Kashyap":"A","5|Fanous":"B","5|Kasera":"C","5|Ware":"D","6|Baillargeon":"A","6|Ogunneye":"B","6|Botaka":"D","7|Karavidha":"A","7|Moradiya":"B","7|Ozcelik":"C","7|NS":"D","8|Alquhidan":"A","8|Coleman":"B","8|Kashyap":"C","8|Patel":"D","9|Garcia-Colon":"B","9|Reasoner":"C","9|LAt":"A","9|KP":"D","10|ME":"A","10|Botaka":"B","10|Ohagi":"C","10|Yahyavi":"D","11|Aba Numai":"A","11|Baskar":"B","11|Montgomery":"D","12|Arline":"A","12|Presutti":"B","12|Radwan":"C","13|Chakraborti":"A","13|Karavidha":"B","13|Fanous":"C","13|NS":"D","14|Buddhavarapu":"A","14|Ghanatios":"B","14|Osman":"C","14|Sodhi":"D"}};
@@ -211,8 +232,10 @@ let plan = [];
 let sel = 5;
 let shown = 40;
 let selDay = null;
-try{const s=JSON.parse(localStorage.getItem('swapboard-v2')||'null'); if(s){Object.assign(pref,s.pref||{}); plan=s.plan||[];}}catch(e){}
-function save(){try{localStorage.setItem('swapboard-v2',JSON.stringify({pref,plan}));}catch(e){}}
+let sender = {name:'Abdulla Ahmed', intro:'one of the prelim ophthalmology interns at UH'};
+let emailEntry = null;
+try{const s=JSON.parse(localStorage.getItem('swapboard-v2')||'null'); if(s){Object.assign(pref,s.pref||{}); plan=s.plan||[]; if(s.sender)Object.assign(sender,s.sender);}}catch(e){}
+function save(){try{localStorage.setItem('swapboard-v2',JSON.stringify({pref,plan,sender}));}catch(e){}}
 
 const ME = D.people.find(p=>p.role==='me');
 const OTHERS = D.people.filter(p=>p.role!=='me'&&p.role!=='other');
@@ -378,7 +401,7 @@ function renderPlan(cur){
     let txt;
     if(t.type==='day'){txt='<b>Day swap with '+byKey[t.who].name+'</b>: '+dayLine(t)+(t.j!=null&&cur[t.j].cat!=='jep'?' <span class="bad">Your jeopardy block was traded away, so this payback no longer works.</span>':'');}
     else txt='<b>'+byKey[t.who].name+'</b>: '+t.blocks.map(i=>D.blocks[i].id+' '+range(i)+' you do <span class="mono">'+slotOf(byKey[t.who],i).code+'</span>, they do <span class="mono">'+ME.rot[i]+'</span>').join('; ')+'. Arrange by '+md(deadline(Math.min(...t.blocks)))+'.';
-    return '<div class="plan-item"><span>'+txt+'</span><button data-rm="'+n+'">Remove</button></div>';}).join('');
+    return '<div class="plan-item"><span>'+txt+'</span><span class="meta"><button data-pemail="'+n+'">Write email</button><button data-rm="'+n+'">Remove</button></span></div>';}).join('');
   box.innerHTML='<h2 style="margin-top:16px">Your plan</h2>'+items
     +(function(){const b=[],seen={};cur.forEach((s,i)=>{const n=parseInt(D.blocks[i].id);if(seen[n])return;seen[n]=1;const v=pairOff(cur,i,ov);if(v!==null&&v<4)b.push('block '+n+' has '+v+' days off');});return b.length?'<p class="warn" style="margin-top:8px">This plan breaks the 4-days-off rule: '+b.join('; ')+'.</p>':'';})()
     +(maxRun>=5?'<p class="warn" style="margin-top:8px">This plan gives you '+maxRun+' inpatient half-blocks in a row ('+(maxRun*2)+' weeks). The chiefs asked to be told about long ward stretches.</p>':'')
@@ -451,7 +474,7 @@ function renderCards(){
     }).join('');
     return '<article class="card"><div class="head"><div class="meta"><span class="who">'+p.name+'</span><span class="tag">'+ROLE[p.role]+'</span></div>'
       +'<div class="meta">'+verdict(t.mine,false)+verdict(t.their,true)+'<span class="tag">arrange by '+md(deadline(Math.min(...t.blocks)))+'</span>'
-      +'<button class="primary" data-add="'+n+'">Add to plan</button></div></div>'
+      +'<button data-email="'+n+'">Write email</button><button class="primary" data-add="'+n+'">Add to plan</button></div></div>'
       +'<div class="rows">'+rows+'</div>'+(t.br&&t.br.length?'<p class="warn">Breaks the 4-days-off rule: '+t.br.join('; ')+'.</p>':'')+(notes.length?'<p class="note">'+notes.join(' ')+'</p>':'')+'</article>';
   }).join('');
   box.innerHTML='<p class="note">'+all.length+' possible trades. Showing '+Math.min(shown,all.length)+'.</p>'+html+(all.length>shown?'<button id="more">Show more</button>':'');
@@ -533,8 +556,8 @@ function renderDays(){
   out+=usable.map((x,n)=>{
     const p=x.p, idx=ps.indexOf(x);
     let body='';
-    if(x.opts.length) body=x.opts.map((o,k)=>'<div class="opt"><span>You work their <b>'+dname(o.j,o.dj)+'</b>: <span class="mono">'+o.slot.code+'</span> '+letterName(o.slot.cat,o.pl)+'</span><span class="meta">'+verdict(o.mine,false)+verdict(o.their,true)+'<button class="primary" data-dadd="'+idx+'|'+k+'">Add to plan</button></span>'+(o.br.length?'<p class="warn" style="width:100%">Breaks the 4-days-off rule: '+o.br.join('; ')+'.</p>':'')+'</div>').join('');
-    if(x.unknown) body+='<div class="opt"><span class="note">Their schedule for '+[...new Set(myJepDays().map(q=>range(q.j)))].join(', ')+' is not loaded here, so ask what they work on those weekends.</span><span class="meta"><button data-dadd="'+idx+'|u">Add, payback to arrange</button></span></div>';
+    if(x.opts.length) body=x.opts.map((o,k)=>'<div class="opt"><span>You work their <b>'+dname(o.j,o.dj)+'</b>: <span class="mono">'+o.slot.code+'</span> '+letterName(o.slot.cat,o.pl)+'</span><span class="meta">'+verdict(o.mine,false)+verdict(o.their,true)+'<button data-demail="'+idx+'|'+k+'">Write email</button><button class="primary" data-dadd="'+idx+'|'+k+'">Add to plan</button></span>'+(o.br.length?'<p class="warn" style="width:100%">Breaks the 4-days-off rule: '+o.br.join('; ')+'.</p>':'')+'</div>').join('');
+    if(x.unknown) body+='<div class="opt"><span class="note">Their schedule for '+[...new Set(myJepDays().map(q=>range(q.j)))].join(', ')+' is not loaded here, so ask what they work on those weekends.</span><span class="meta"><button data-demail="'+idx+'|u">Write email</button><button data-dadd="'+idx+'|u">Add, payback to arrange</button></span></div>';
     return '<article class="card"><div class="head"><div class="meta"><span class="who">'+p.name+'</span><span class="tag">'+ROLE[p.role]+'</span><span class="tag">'+(x.backup?'on elective with backup jeopardy ':'on jeopardy ')+range(day.i)+'</span></div></div>'+body+'</article>';
   }).join('');
   if(none.length) out+='<p class="note">Also free that weekend, but they don\'t work any of your free jeopardy weekend days, so there is nothing for you to cover in return: '+none.map(x=>x.p.name).join(', ')+'.</p>';
@@ -555,7 +578,53 @@ function renderPrefs(){
 }
 function renderAll(){renderStrip();renderCards();renderDays();}
 
+// ---------- email ----------
+const NICE={VaG:'VA Green',VaB:'VA Blue',VaO:'VA Orange',VaW:'VA White',Hell:'Hellerstein',Rat:'Ratnoff',Weis:'Weisman',Dwork:'Dworken',Carp:'Carpenter',Cherniak:'Cherniak',Wearn:'Wearn',Wright:'Wright',Naff:'Naff',UHNF:'UHNF',VANF:'VANF',UHMIC:'UH MICU',UHCIC:'UH CICU',VAMIC:'VA MICU',Jep:'Jep',OphElect:'ophtho elective',Elect:'elective',LME:'LME',POCUS:'POCUS',Vac:'vacation'};
+function nice(s){return NICE[s.base]||s.code;}
+const DOWL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function longDay(i,d){const dt=addDays(d0(i),d);return DOWL[dt.getDay()]+' '+md(dt);}
+function callDesc(slot,l){const n=letterName(slot.cat,l);return nice(slot)+(n?' '+n:'');}
+function emailParts(e){
+  const p=byKey[e.who], me=(sender.name||'').trim().split(' ')[0]||'';
+  let ask, subj;
+  if(e.type==='day'){
+    const mine=slotOf(ME,e.i), theirNow=personSlots(p)[e.i];
+    const free=isBackup(theirNow)?"while you're on elective":"while you're on Jep";
+    let back;
+    if(e.j!=null){const ps=personSlots(p)[e.j]; back='your '+longDay(e.j,e.dj)+' ('+callDesc(ps,e.pl)+") while I'm on Jep";}
+    else{const js=[...new Set(myJepDays().map(q=>range(q.j)))]; back="one of your weekend days while I'm on Jep"+(js.length?' ('+js.join(', ')+')':'');}
+    ask='Would you be open to covering my '+longDay(e.i,e.d)+' ('+callDesc(mine,e.ml)+') '+free+'? In exchange, I would cover '+back+'.';
+    subj='Weekend swap: '+longDay(e.i,e.d);
+  } else {
+    const ids=e.blocks.slice().sort((a,b)=>a-b);
+    ask='Would you be open to trade your '+ids.map(i=>D.blocks[i].id+' '+nice(slotOf(p,i))).join(' and ')+' in exchange for my '+ids.map(i=>D.blocks[i].id+' '+nice(slotOf(ME,i))).join(' and ')+'?';
+    subj='Schedule swap: '+ids.map(i=>D.blocks[i].id).join(' and ');
+  }
+  const body='Hey '+first(p)+'!\n\nI hope you are doing well! I\'m '+me+(sender.intro?', '+sender.intro:'')+". I'm trying to arrange a few schedule swaps.\n\n"+ask+'\n\nThanks,\n'+sender.name;
+  return {subj,body,to:p.name};
+}
+function openEmail(e){
+  emailEntry=e; const x=emailParts(e);
+  document.getElementById('em-title').textContent='Email to '+x.to;
+  document.getElementById('em-name').value=sender.name;
+  document.getElementById('em-intro').value=sender.intro;
+  document.getElementById('em-subj').value=x.subj;
+  document.getElementById('em-body').value=x.body;
+  document.getElementById('em-msg').textContent='';
+  const box=document.getElementById('emailbox'); box.hidden=false; document.getElementById('em-body').focus();
+}
+function closeEmail(){document.getElementById('emailbox').hidden=true;emailEntry=null;}
+function copyText(txt){const msg=document.getElementById('em-msg');
+  try{navigator.clipboard.writeText(txt).then(()=>{msg.textContent='Copied.';},()=>{msg.textContent='Could not copy. Select the text and copy it yourself.';});}catch(err){msg.textContent='Could not copy. Select the text and copy it yourself.';}}
+
 document.addEventListener('click',e=>{
+  const em=e.target.closest('[data-email]'); if(em){const t=document.getElementById('cards')._all[+em.dataset.email];openEmail({type:'block',who:t.p.key,blocks:t.blocks.slice()});return;}
+  const dem=e.target.closest('[data-demail]'); if(dem){const box=document.getElementById('daycards');const [pi,k]=dem.dataset.demail.split('|');const x=box._ps[+pi], day=box._day;const o=k==='u'?null:x.opts[+k];
+    openEmail({type:'day',who:x.p.key,i:day.i,d:day.d,ml:day.l,j:o?o.j:null,dj:o?o.dj:null,pl:o?o.pl:null});return;}
+  const pem=e.target.closest('[data-pemail]'); if(pem){const t=plan[+pem.dataset.pemail];openEmail(t.type==='day'?t:{type:'block',who:t.who,blocks:t.blocks});return;}
+  if(e.target.id==='em-close'||e.target.id==='emailbox'){closeEmail();return;}
+  if(e.target.id==='em-copy'){copyText(document.getElementById('em-body').value);return;}
+  if(e.target.id==='em-copysubj'){copyText(document.getElementById('em-subj').value);return;}
   const b=e.target.closest('[data-blk]'); if(b){sel=+b.dataset.blk;shown=40;renderAll();document.getElementById('tradehead').scrollIntoView({behavior:'smooth',block:'start'});return;}
   const a=e.target.closest('[data-add]'); if(a){const t=document.getElementById('cards')._all[+a.dataset.add];plan.push({who:t.p.key,blocks:t.blocks.slice()});save();renderAll();document.getElementById('strip').scrollIntoView({behavior:'smooth',block:'start'});return;}
   const dy=e.target.closest('[data-day]'); if(dy){selDay=dy.dataset.day;renderDays();document.getElementById('dayhead-anchor').scrollIntoView({behavior:'smooth',block:'start'});return;}
@@ -567,7 +636,10 @@ document.addEventListener('click',e=>{
   if(e.target.id==='clearplan'){plan=[];save();renderAll();return;}
   if(e.target.id==='copyplan'){const msg=document.getElementById('copymsg');try{navigator.clipboard.writeText(planText()).then(()=>{msg.textContent='Copied.';},()=>{msg.textContent=planText();});}catch(err){msg.textContent=planText();}}
 });
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('emailbox').hidden)closeEmail();});
 document.addEventListener('input',e=>{
+  if(e.target.id==='em-name'||e.target.id==='em-intro'){sender.name=document.getElementById('em-name').value;sender.intro=document.getElementById('em-intro').value;save();
+    if(emailEntry){document.getElementById('em-body').value=emailParts(emailEntry).body;}return;}
   if(e.target.dataset&&e.target.dataset.pref){const v=parseFloat(e.target.value);if(!isNaN(v)){pref[e.target.dataset.pref]=v;save();renderCards();renderDays();}return;}
   if(e.target.id&&e.target.id.startsWith('f-')){shown=40;renderCards();if(e.target.id==='f-rule')renderDays();}
 });
