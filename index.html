@@ -306,7 +306,13 @@ function isBackup(s){return BACKUP.includes(s.base);}
 function baseDays(slot,i){
   if(LIGHT.includes(slot.cat)||isBackup(slot))return Array(D.blocks[i].days).fill('');
   if(slot.cat==='vamic'){const c=D.calls[i+'|'+slot.owner];return c?c.split('').map(ch=>ch==='x'?'x':'.'):null;}
-  return days(slot,i);
+  const ds=days(slot,i);
+  if(ds&&slot.cat==='hell'){ // Hellerstein: one day off every weekend; assume it is the lighter day (Sunday on a tie)
+    const R={H:0,S:1,M:2,L:3};
+    for(const s of [5,12]){ if(s+1>=ds.length)continue; if(ds[s]==='H'||ds[s+1]==='H')continue;
+      if(R[ds[s]]<R[ds[s+1]])ds[s]='H'; else ds[s+1]='H'; }
+  }
+  return ds;
 }
 function dsFor(slot,i,ov){const b=baseDays(slot,i);if(!b)return null;const ds=b.slice();if(ov)for(const k in ov)ds[k]=ov[k];return ds;}
 function isOff(cat,l){ if(l===''||l==='X')return true; if(cat==='hell')return l==='H'; if(['uhgm','uhsub','rat','va'].includes(cat))return l==='S'||l==='H'; return false;}
