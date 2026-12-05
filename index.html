@@ -416,7 +416,7 @@ function renderStrip(){
 function dayLine(t){
   const p=byKey[t.who], cur=mySlots(), mine=slotOf(ME,t.i);
   let s=first(p)+' works your '+dname(t.i,t.d)+' ('+mine.code+' '+letterName(mine.cat,t.ml)+')';
-  if(t.j==null)return s+'. You cover one of their weekend days during your jeopardy; their schedule for those weekends is not loaded here.';
+  if(t.j==null)return s+'. You cover one of their weekend days while you\'re on jeopardy or elective; their schedule for those weekends is not loaded here.';
   const ps=personSlots(p)[t.j];
   return s+'. You work their '+dname(t.j,t.dj)+' ('+ps.code+' '+letterName(ps.cat,t.pl)+').';
 }
@@ -427,7 +427,7 @@ function renderPlan(cur){
   cur.forEach(s=>{ if(['va','uhgm','uhsub','rat','hell','vamic','icu','nf'].includes(s.cat)){run++;maxRun=Math.max(maxRun,run);}else run=0; });
   const items=plan.map((t,n)=>{
     let txt;
-    if(t.type==='day'){txt='<b>Day swap with '+byKey[t.who].name+'</b>: '+dayLine(t)+(t.j!=null&&cur[t.j].cat!=='jep'?' <span class="bad">Your jeopardy block was traded away, so this payback no longer works.</span>':'');}
+    if(t.type==='day'){txt='<b>Day swap with '+byKey[t.who].name+'</b>: '+dayLine(t)+(t.j!=null&&!isFreeSlot(cur[t.j])?' <span class="bad">The block you were paying back in was traded away, so this payback no longer works.</span>':'');}
     else txt='<b>'+byKey[t.who].name+'</b>: '+t.blocks.map(i=>D.blocks[i].id+' '+range(i)+' you do <span class="mono">'+slotOf(byKey[t.who],i).code+'</span>, they do <span class="mono">'+ME.rot[i]+'</span>').join('; ')+'. Arrange by '+md(deadline(Math.min(...t.blocks)))+'.';
     return '<div class="plan-item"><span>'+txt+'</span><span class="meta"><button data-pemail="'+n+'">Write email</button><button data-rm="'+n+'">Remove</button></span></div>';}).join('');
   box.innerHTML='<h2 style="margin-top:16px">Your plan</h2>'+items
@@ -512,6 +512,8 @@ function renderCards(){
 // ---------- day swaps ----------
 const W8={L:3,M:2,S:1.5,x:3};
 function letterName(cat,l){if(cat==='vamic'||l==='x')return 'call';return {L:'long call',M:'medium call',S:'short call'}[l]||'';}
+function isFreeSlot(s){return s.cat==='jep'||s.cat==='oph'||isBackup(s);}
+function freeWord(s){return s.cat==='oph'?'ophtho elective':isBackup(s)?'elective':'Jep';}
 function myWorkDays(){
   const cur=mySlots(), ov=dayOv(ME.key), out=[];
   cur.forEach((s,i)=>{ if(LIGHT.includes(s.cat))return; const ds=dsFor(s,i,ov[i]); if(!ds)return;
@@ -520,7 +522,7 @@ function myWorkDays(){
 }
 function myJepDays(){
   const cur=mySlots(), ov=dayOv(ME.key), out=[];
-  cur.forEach((s,i)=>{ if(s.cat!=='jep')return; const ds=dsFor(s,i,ov[i]);
+  cur.forEach((s,i)=>{ if(!isFreeSlot(s))return; const ds=dsFor(s,i,ov[i]);
     ds.forEach((l,d)=>{const dt=addDays(d0(i),d), w=dt.getDay(); if((w===0||w===6)&&l==='')out.push({j:i,dj:d,dt});});});
   return out;
 }
@@ -561,8 +563,8 @@ function renderDays(){
   const intro=document.getElementById('dayintro'), list=document.getElementById('daylist'), box=document.getElementById('daycards');
   const withRule=document.getElementById('f-rule').checked;
   const jd=myJepDays(), work=myWorkDays();
-  intro.innerHTML='Only an intern on jeopardy, or on an elective with backup jeopardy, is free to cover your weekend day, and you pay it back on a weekend day of your later jeopardy block. '
-    +(jd.length?'Your free jeopardy weekend days: <b>'+jd.map(q=>dname(q.j,q.dj)).join(', ')+'</b>.':'<span class="bad">You have no free jeopardy weekend days left in this plan, so there is nothing to pay back with.</span>')
+  intro.innerHTML='Only an intern on jeopardy, or on an elective with backup jeopardy, is free to cover your weekend day, and you pay it back on a weekend when you\'re on jeopardy or an elective (ophtho electives count). '
+    +(jd.length?'Your free weekend days for paybacks: <b>'+jd.map(q=>dname(q.j,q.dj)).join(', ')+'</b>.':'<span class="bad">You have no free jeopardy or elective weekend days left in this plan, so there is nothing to pay back with.</span>')
     +' Each payback day costs you one day off in that 4-week block. The chiefs said weekend swaps are more flexible than block switches, but they still need to approve them.';
   if(!work.length){list.innerHTML='<div class="empty">No working weekend days left.</div>';box.innerHTML='';return;}
   const keyOf=w=>w.i+'|'+w.d;
@@ -588,7 +590,7 @@ function renderDays(){
     if(x.unknown) body+='<div class="opt"><span class="note">Their schedule for '+[...new Set(myJepDays().map(q=>range(q.j)))].join(', ')+' is not loaded here, so ask what they work on those weekends.</span><span class="meta"><button data-demail="'+idx+'|u">Write email</button><button data-dadd="'+idx+'|u">Add, payback to arrange</button></span></div>';
     return '<article class="card"><div class="head"><div class="meta"><span class="who">'+p.name+'</span><span class="tag">'+ROLE[p.role]+'</span><span class="tag">'+(x.backup?'on elective with backup jeopardy ':'on jeopardy ')+range(day.i)+'</span></div></div>'+body+'</article>';
   }).join('');
-  if(none.length) out+='<p class="note">Also free that weekend, but they don\'t work any of your free jeopardy weekend days, so there is nothing for you to cover in return: '+none.map(x=>x.p.name).join(', ')+'.</p>';
+  if(none.length) out+='<p class="note">Also free that weekend, but they don\'t work any of your free weekend days, so there is nothing for you to cover in return: '+none.map(x=>x.p.name).join(', ')+'.</p>';
   if(!usable.length&&!none.length) out+='<div class="empty">Nobody fits.</div>';
   box.innerHTML=out;
 }
@@ -619,8 +621,8 @@ function emailParts(e){
     const mine=slotOf(ME,e.i), theirNow=personSlots(p)[e.i];
     const free=isBackup(theirNow)?"while you're on elective":"while you're on Jep";
     let back;
-    if(e.j!=null){const ps=personSlots(p)[e.j]; back='your '+longDay(e.j,e.dj)+' ('+callDesc(ps,e.pl)+") while I'm on Jep";}
-    else{const js=[...new Set(myJepDays().map(q=>range(q.j)))]; back="one of your weekend days while I'm on Jep"+(js.length?' ('+js.join(', ')+')':'');}
+    if(e.j!=null){const ps=personSlots(p)[e.j]; back='your '+longDay(e.j,e.dj)+' ('+callDesc(ps,e.pl)+") while I'm on "+freeWord(mySlots()[e.j]);}
+    else{const js=[...new Set(myJepDays().map(q=>range(q.j)))]; back="one of your weekend days while I'm on Jep or elective"+(js.length?' ('+js.join(', ')+')':'');}
     ask='Would you be open to covering my '+longDay(e.i,e.d)+' ('+callDesc(mine,e.ml)+') '+free+'? In exchange, I would cover '+back+'.';
     subj='Weekend swap: '+longDay(e.i,e.d);
   } else {
