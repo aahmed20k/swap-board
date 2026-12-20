@@ -140,6 +140,9 @@ tr.merow td{background:var(--accent-soft)}
 .hd{font-size:12px;padding:2px 8px;border-radius:10px;font-family:var(--mono);white-space:nowrap}
 .hd.off{background:var(--gold);color:var(--gold-ink)}
 .hd.eve{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}
+.hd.maybe{color:var(--accent);border:1px dashed var(--accent)}
+.hcal td.maybe{background:repeating-linear-gradient(45deg,var(--accent-soft),var(--accent-soft) 3px,var(--panel) 3px,var(--panel) 5px)}
+.hcal tr.all td{font-size:10px}
 .hcal{border-collapse:collapse;font-size:11px;margin-top:6px}
 .hcal th,.hcal td{border:1px solid var(--line);padding:0;text-align:center;min-width:20px;height:22px;white-space:nowrap}
 .hcal th{font-weight:500;padding:2px 3px;background:var(--bg)}
@@ -228,9 +231,9 @@ tr.merow td{background:var(--accent-soft)}
 
 <section class="panel needme" id="hang">
   <h2>Hang out</h2>
-  <p class="note">Pick the people you want to see. The board finds the days when all of you are off, and the evenings when everyone is on a light day. Your plan's trades and day swaps are included.</p>
-  <div class="controls" style="margin-top:8px">
-    <label for="hang-search">Add people</label>
+  <p class="note">See who in the class is off on any day, then build a group and find the days and evenings you all line up. Counts vacation, electives, jeopardy, clinic, weekend days off, happy and short call days, and evenings when someone isn't on long call. Your plan's trades and day swaps are included.</p>
+  <div class="controls" style="margin-top:14px">
+    <label for="hang-search"><b>Your group</b></label>
     <input type="text" id="hang-search" placeholder="type a name" size="16" autocomplete="off">
     <button id="hang-track">Add my track</button>
     <button id="hang-clear">Clear</button>
@@ -238,6 +241,8 @@ tr.merow td{background:var(--accent-soft)}
   <div id="hang-results" class="hang-results"></div>
   <div id="hang-chips" class="hang-chips"></div>
   <div id="hang-out"></div>
+  <div class="controls" style="margin-top:18px"><label for="hang-date"><b>Who's free on a day?</b></label><input type="date" id="hang-date"></div>
+  <div id="hang-who"></div>
 </section>
 
 <section class="panel needme">
@@ -650,50 +655,78 @@ function dayStatus(p,dt,slotsCache){
   const slots=slotsCache[p.key]||(slotsCache[p.key]=(p===ME?mySlots():personSlots(p)));
   const s=slots[i]; const ov=(slotsCache['ov|'+p.key]||(slotsCache['ov|'+p.key]=dayOv(p.key)))[i]||{};
   if(ov[d]==='X')return 'off';
-  if(ov[d]!==undefined)return 'work';
+  if(ov[d]!==undefined)return ov[d]==='L'?'work':'eve';
   const w=dt.getDay(), we=(w===0||w===6);
-  if(s.cat==='vac')return 'off';
-  if(s.cat==='unk')return 'unk';
-  if(s.cat==='icu'||s.cat==='nf')return 'work';
-  if(s.base==='TT')return 'work';
-  if(s.base==='Eckel')return we?'unk':'eve';
-  if(LIGHT.includes(s.cat)||s.cat==='x')return we?'off':'eve';
-  if(s.cat==='vamic'){const ds=dsFor(s,i);return ds&&ds[d]==='x'?'work':'unk';}
-  const ds=dsFor(s,i); if(!ds)return 'unk'; const l=ds[d];
-  if(s.cat==='hell')return l==='H'?(we?'off':'eve'):'work';
-  if(we&&(l==='S'||l==='H'))return 'off';
-  if(!we&&l==='H')return 'eve';
-  return 'work';
+  switch(true){
+    case s.cat==='vac': return 'off';
+    case s.cat==='unk': return 'unk';
+    case s.cat==='icu': return 'unk';
+    case s.base==='VANF': return w===6?'off':'work';     // VA nights: Saturday off
+    case s.cat==='nf': return 'work';
+    case s.base==='TT': return we?'unk':'work';          // twilight team works evenings
+    case s.base==='Eckel': return we?'maybe':'eve';       // consults: one weekend day off
+    case LIGHT.includes(s.cat)||s.cat==='x': return we?'off':'eve';
+    case s.cat==='vamic': { const ds=dsFor(s,i); if(!ds)return 'maybe'; return ds[d]==='x'?'work':'eve'; }
+  }
+  const ds=dsFor(s,i); if(!ds)return we?'unk':'maybe'; const l=ds[d];
+  if(s.cat==='hell'){ if(we)return l==='H'?'off':'work'; return l==='L'?'work':'eve'; }
+  if(we)return (l==='S'||l==='H')?'off':'work';
+  return l==='L'?'work':'eve';                            // weekday: only long call keeps you late
 }
+const HS={off:'off all day',eve:'free evening',maybe:'maybe free evening',work:'working',unk:'not known'};
 function hangPeople(){return [ME].concat(friends.map(k=>byKey[k]).filter(Boolean));}
-function groupStatus(sts){if(sts.every(s=>s==='off'))return 'off';if(sts.every(s=>s==='off'||s==='eve'))return 'eve';return sts.includes('unk')&&!sts.includes('work')?'unk':'work';}
+function groupStatus(sts){if(sts.every(s=>s==='off'))return 'off';if(sts.every(s=>s==='off'||s==='eve'))return 'eve';if(sts.every(s=>s==='off'||s==='eve'||s==='maybe'))return 'maybe';return 'work';}
+function isFree(s){return s==='off'||s==='eve'||s==='maybe';}
+let whoDate=null;
+function nextSat(){let d=new Date(TODAY<BLOCK0?BLOCK0:TODAY);while(d.getDay()!==6)d=addDays(d,1);return d;}
+function ymd(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');}
+function renderWho(cache){
+  const box=document.getElementById('hang-who'); if(!whoDate)whoDate=nextSat();
+  const inp=document.getElementById('hang-date'); inp.min=ymd(TODAY<BLOCK0?BLOCK0:TODAY); inp.max=ymd(addDays(BLOCKEND,-1)); inp.value=ymd(whoDate);
+  const groups={off:[],eve:[],maybe:[]};
+  for(const p of D.people){if(p===ME)continue;const st=dayStatus(p,whoDate,cache);if(groups[st])groups[st].push(p);}
+  const me=dayStatus(ME,whoDate,cache);
+  const list=(arr)=>arr.length?arr.sort((a,b)=>a.name.localeCompare(b.name)).map(p=>'<span class="hchip">'+p.name+(friends.includes(p.key)?'':'<button data-hadd="'+p.key+'" aria-label="Add '+p.name+' to your group">+</button>')+'</span>').join(''):'<span class="note">Nobody.</span>';
+  box.innerHTML='<p class="note" style="margin:6px 0">You: <b>'+HS[me]+'</b></p>'
+    +'<div class="hang-sum"><div><b>Off all day ('+groups.off.length+')</b><div class="hang-chips">'+list(groups.off)+'</div></div>'
+    +'<div><b>Free evening ('+groups.eve.length+')</b> <span class="note">done by evening: jeopardy, elective, clinic, or not on long call</span><div class="hang-chips">'+list(groups.eve)+'</div></div>'
+    +'<div><b>Maybe free evening ('+groups.maybe.length+')</b> <span class="note">likely free, but their call days are not loaded</span><div class="hang-chips">'+list(groups.maybe)+'</div></div></div>';
+}
 function renderHang(){
   const res=document.getElementById('hang-results'), chips=document.getElementById('hang-chips'), out=document.getElementById('hang-out');
   const q=document.getElementById('hang-search').value.trim().toLowerCase();
   const pool=D.people.filter(p=>p!==ME&&!friends.includes(p.key));
   res.innerHTML=q?pool.filter(p=>p.name.toLowerCase().includes(q)).slice(0,8).map(p=>'<button data-hadd="'+p.key+'">+ '+p.name+'</button>').join('')||'<span class="note">No one matches.</span>':'';
   chips.innerHTML=friends.map(k=>'<span class="hchip">'+byKey[k].name+'<button data-hrm="'+k+'" aria-label="Remove '+byKey[k].name+'">×</button></span>').join('');
-  if(!friends.length){out.innerHTML='<p class="note" style="margin-top:10px">Add at least one person to see shared days off.</p>';return;}
-  const ppl=hangPeople(), cache={};
-  let start=new Date(TODAY<BLOCK0?BLOCK0:TODAY); start=addDays(start,-((start.getDay()+6)%7)); // back to Monday
-  const offs=[], eves=[];
+  const cache={};
+  renderWho(cache);
+  if(!friends.length){out.innerHTML='<p class="note" style="margin-top:10px">Add people above, or with the + buttons under "Who\'s free on a day", to see when your group lines up.</p>';return;}
+  const ppl=hangPeople(), n=ppl.length;
+  let start=new Date(TODAY<BLOCK0?BLOCK0:TODAY); start=addDays(start,-((start.getDay()+6)%7));
+  const allOff=[], allEve=[], allMaybe=[], most=[];
+  const need=Math.max(2,Math.ceil(n*0.6));
   for(let dt=new Date(TODAY<BLOCK0?BLOCK0:TODAY);dt<BLOCKEND;dt=addDays(dt,1)){
-    const g=groupStatus(ppl.map(p=>dayStatus(p,dt,cache)));
-    if(g==='off')offs.push(new Date(dt)); else if(g==='eve')eves.push(new Date(dt));
+    const sts=ppl.map(p=>dayStatus(p,dt,cache)), g=groupStatus(sts);
+    if(g==='off')allOff.push(new Date(dt)); else if(g==='eve')allEve.push(new Date(dt)); else if(g==='maybe')allMaybe.push(new Date(dt));
+    else if(n>=3){const free=sts.filter(isFree).length; if(free>=need&&free<n){const offN=sts.filter(s=>s==='off').length;most.push({dt:new Date(dt),free,offN,miss:ppl.filter((p,k)=>!isFree(sts[k])).map(p=>p===ME?'you':first(p))});}}
   }
   const lbl=dt=>DOW[dt.getDay()]+' '+md(dt);
+  const dates=(arr,cls,max)=>arr.slice(0,max).map(dt=>'<span class="hd '+cls+'">'+lbl(dt)+'</span>').join('')+(arr.length>max?'<span class="note">and '+(arr.length-max)+' more</span>':'');
+  most.sort((a,b)=>b.free-a.free||b.offN-a.offN||a.dt-b.dt);
   const wk0=addDays(start,hangWeek*28), days=[]; for(let k=0;k<28;k++){const dt=addDays(wk0,k);if(dt<BLOCKEND)days.push(dt);}
   const head='<tr><th></th>'+days.map(dt=>'<th class="'+((dt.getDay()===0||dt.getDay()===6)?'we':'')+'">'+DOW[dt.getDay()][0]+'<br>'+md(dt)+'</th>').join('')+'</tr>';
-  const rows=ppl.map(p=>'<tr><td class="nm">'+(p===ME?'You':p.name)+'</td>'+days.map(dt=>{const s=dt<TODAY?'':dayStatus(p,dt,cache);return '<td class="'+s+'" title="'+p.name+' '+lbl(dt)+': '+({off:'off',eve:'free evening',work:'working',unk:'not known'}[s]||'past')+'"></td>';}).join('')+'</tr>').join('');
-  const all='<tr class="all"><td class="nm">Everyone</td>'+days.map(dt=>{if(dt<TODAY)return '<td></td>';const g=groupStatus(ppl.map(p=>dayStatus(p,dt,cache)));return '<td class="'+g+'">'+(g==='off'?'✓':'')+'</td>';}).join('')+'</tr>';
+  const rows=ppl.map(p=>'<tr><td class="nm">'+(p===ME?'You':p.name)+'</td>'+days.map(dt=>{const s=dt<TODAY?'':dayStatus(p,dt,cache);return '<td class="'+s+'" title="'+p.name+' '+lbl(dt)+': '+(HS[s]||'past')+'"></td>';}).join('')+'</tr>').join('');
+  const all='<tr class="all"><td class="nm">Free</td>'+days.map(dt=>{if(dt<TODAY)return '<td></td>';const sts=ppl.map(p=>dayStatus(p,dt,cache));const g=groupStatus(sts);const f=sts.filter(isFree).length;return '<td class="'+(g==='work'?'':g)+'" title="'+f+' of '+n+' free">'+f+'/'+n+'</td>';}).join('')+'</tr>';
   const maxWeek=Math.ceil((BLOCKEND-start)/864e5/28)-1;
-  out.innerHTML='<div class="hang-sum">'
-    +'<div><b>'+offs.length+' days everyone is off</b>'+(offs.length?'<div class="hang-dates" style="margin-top:4px">'+offs.map(dt=>'<span class="hd off">'+lbl(dt)+'</span>').join('')+'</div>':'<p class="note">None in the schedule so far.</p>')+'</div>'
-    +'<div><b>'+eves.length+' more evenings</b> <span class="note">where everyone is on a light day (jeopardy, elective, clinic, or a ward happy day)</span>'+(eves.length?'<div class="hang-dates" style="margin-top:4px">'+eves.slice(0,60).map(dt=>'<span class="hd eve">'+lbl(dt)+'</span>').join('')+(eves.length>60?'<span class="note">and '+(eves.length-60)+' more</span>':'')+'</div>':'')+'</div>'
+  out.innerHTML='<h3 class="dayhead" style="margin-top:14px">When your group lines up</h3><div class="hang-sum">'
+    +'<div><b>'+allOff.length+' days everyone is off</b>'+(allOff.length?'<div class="hang-dates" style="margin-top:4px">'+dates(allOff,'off',80)+'</div>':'')+'</div>'
+    +'<div><b>'+allEve.length+' evenings everyone is free</b>'+(allEve.length?'<div class="hang-dates" style="margin-top:4px">'+dates(allEve,'eve',80)+'</div>':'')+'</div>'
+    +(allMaybe.length?'<div><b>'+allMaybe.length+' more evenings that are likely free</b> <span class="note">someone\'s call days are not loaded</span><div class="hang-dates" style="margin-top:4px">'+dates(allMaybe,'maybe',60)+'</div></div>':'')
+    +(most.length?'<div><b>Best days when not everyone can make it</b><div class="hang-dates" style="margin-top:4px">'+most.slice(0,40).map(m=>'<span class="hd '+(m.offN===m.free?'off':'eve')+'">'+lbl(m.dt)+' · '+m.free+'/'+n+' · not '+m.miss.join(', ')+'</span>').join('')+'</div></div>':'')
     +'</div>'
     +'<div class="hnav"><button id="hang-prev"'+(hangWeek<=0?' disabled':'')+'>Previous 4 weeks</button><span class="note">'+md(days[0])+'–'+md(days[days.length-1])+'</span><button id="hang-next"'+(hangWeek>=maxWeek?' disabled':'')+'>Next 4 weeks</button></div>'
     +'<div class="gridwrap"><table class="hcal">'+head+rows+all+'</table></div>'
-    +'<div class="legend"><span><span class="hd off">gold</span> day off</span><span><span class="hd eve">teal</span> free evening</span><span>Striped: not known (ICU and VA MICU non-call days, other programs). Weekend jeopardy and anything changed in Amion after 11/25 is not included.</span></div>';
+    +'<div class="legend"><span><span class="hd off">gold</span> off all day</span><span><span class="hd eve">teal</span> free evening</span><span><span class="hd maybe">dashed</span> maybe free evening</span><span>Striped: not known (ICU, weekends on twilight, other programs). Weekend jeopardy, holidays and Amion changes after 11/25 are not included.</span></div>';
 }
 function renderAll(){renderStrip();renderCards();renderDays();renderHang();}
 
@@ -764,6 +797,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('emailbox').hidden)closeEmail();});
 document.addEventListener('input',e=>{
   if(e.target.id==='hang-search'){renderHang();return;}
+  if(e.target.id==='hang-date'){const v=e.target.value;if(v){const [y,m,d]=v.split('-').map(Number);whoDate=new Date(y,m-1,d);renderHang();}return;}
   if(e.target.id==='mepick'){start(e.target.value);if(ME)window.scrollTo({top:0});return;}
   if(e.target.id==='fasting'){if(ME){fasting=e.target.checked;save();renderAll();}return;}
   if(e.target.id==='em-name'||e.target.id==='em-intro'){sender.name=document.getElementById('em-name').value;sender.intro=document.getElementById('em-intro').value;save();
