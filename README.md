@@ -1,6 +1,6 @@
 # Intern Swap Board
 
-A single-page tool for finding schedule swaps in the 2026–27 intern year.
+A single-page tool for finding schedule swaps in the 2026–27 intern year. It covers the IM categoricals, the IM and ophthalmology prelims, and the neurology and anesthesia prelims (their IM blocks only).
 
 Open `index.html` in a browser (or turn on GitHub Pages for this repo), then choose your name at the top to see your schedule and pick what you want to do: trade a block, swap a day, find time to hang out, or see everyone's schedule. Everything is worked out from that person's schedule, and each person's plan is saved separately in the browser.
 
