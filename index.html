@@ -131,6 +131,16 @@ tr.merow td{background:var(--accent-soft)}
 .opt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:1px dashed var(--line);padding-top:8px}
 .bad{color:var(--bad)}
 .nome .needme{display:none}
+.secnav{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.secnav button{font-size:13px;padding:5px 10px}
+.secnav button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.secnav .sp{flex:1}
+.sec > h2:first-of-type{cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none}
+.sec > h2:first-of-type::before{content:"";width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--muted);transition:transform .15s}
+.sec.collapsed > h2:first-of-type::before{transform:rotate(-90deg)}
+.sec.collapsed > :not(h2:first-of-type){display:none}
+.sec.collapsed > h2:first-of-type{margin-bottom:0}
+section.sec{scroll-margin-top:52px}
 .hang-results{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .hang-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .hchip{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;border-radius:14px;border:1px solid var(--accent);color:var(--ink);background:var(--accent-soft);font-size:13px}
@@ -185,7 +195,9 @@ tr.merow td{background:var(--accent-soft)}
   <p class="note" style="margin-top:6px">Everything below is worked out from your schedule. Your plan and settings are saved in this browser only.</p>
 </section>
 
-<section class="panel needme">
+<nav class="secnav needme" id="secnav" aria-label="Sections"></nav>
+
+<section class="panel needme sec" id="sec-schedule" data-label="Your schedule">
   <h2>Your schedule</h2>
   <div class="strip" id="strip"></div>
   <div class="legend">
@@ -197,7 +209,7 @@ tr.merow td{background:var(--accent-soft)}
   <div id="planbox"></div>
 </section>
 
-<section class="needme">
+<section class="needme sec" id="sec-trades" data-label="Block trades">
   <h2 id="tradehead">Block trades</h2>
   <div class="panel" style="margin-bottom:10px">
     <div class="controls">
@@ -220,7 +232,7 @@ tr.merow td{background:var(--accent-soft)}
   <div class="cards" id="cards"></div>
 </section>
 
-<section id="dayhead-anchor" class="needme">
+<section id="dayhead-anchor" class="needme sec" data-label="Day swaps">
   <h2>Day swaps (weekend days)</h2>
   <div class="panel">
     <p class="note" id="dayintro"></p>
@@ -229,7 +241,7 @@ tr.merow td{background:var(--accent-soft)}
   <div class="cards" id="daycards" style="margin-top:10px"></div>
 </section>
 
-<section class="panel needme" id="hang">
+<section class="panel needme sec" id="hang" data-label="Hang out">
   <h2>Hang out</h2>
   <p class="note">See who in the class is off on any day, then build a group and find the days and evenings you all line up. Counts vacation, electives, jeopardy, clinic, weekend days off, happy and short call days, and evenings when someone isn't on long call. Your plan's trades and day swaps are included.</p>
   <div class="controls" style="margin-top:14px">
@@ -245,7 +257,7 @@ tr.merow td{background:var(--accent-soft)}
   <div id="hang-who"></div>
 </section>
 
-<section class="panel needme">
+<section class="panel needme sec" id="sec-grid" data-label="All schedules">
   <h2>Everyone's remaining blocks</h2>
   <div class="gridwrap"><table id="grid"></table></div>
   <div class="legend">
@@ -730,6 +742,17 @@ function renderHang(){
 }
 function renderAll(){renderStrip();renderCards();renderDays();renderHang();}
 
+// ---------- sections ----------
+let collapsed=new Set(store.collapsed||[]);
+function saveCollapsed(){store.collapsed=[...collapsed];try{localStorage.setItem('swapboard-v3',JSON.stringify(store));}catch(e){}}
+function applyCollapsed(){document.querySelectorAll('section.sec').forEach(s=>{const c=collapsed.has(s.id);s.classList.toggle('collapsed',c);const h=s.querySelector('h2');if(h){h.setAttribute('aria-expanded',String(!c));h.tabIndex=0;h.setAttribute('role','button');}});
+  document.querySelectorAll('#secnav [data-sec]').forEach(b=>b.classList.toggle('on',!collapsed.has(b.dataset.sec)));}
+function renderNav(){const secs=[...document.querySelectorAll('section.sec')];
+  document.getElementById('secnav').innerHTML=secs.map(s=>'<button data-sec="'+s.id+'">'+s.dataset.label+'</button>').join('')+'<span class="sp"></span><button id="sec-all">Expand all</button><button id="sec-none">Collapse all</button>';
+  applyCollapsed();}
+function toggleSec(id){if(collapsed.has(id))collapsed.delete(id);else collapsed.add(id);saveCollapsed();applyCollapsed();}
+function goTo(id){const el=document.getElementById(id);if(!el)return;const s=el.closest('section.sec');if(s&&collapsed.has(s.id)){collapsed.delete(s.id);saveCollapsed();applyCollapsed();}el.scrollIntoView({behavior:'smooth',block:'start'});}
+
 // ---------- email ----------
 const NICE={VaG:'VA Green',VaB:'VA Blue',VaO:'VA Orange',VaW:'VA White',Hell:'Hellerstein',Rat:'Ratnoff',Weis:'Weisman',Dwork:'Dworken',Carp:'Carpenter',Cherniak:'Cherniak',Wearn:'Wearn',Wright:'Wright',Naff:'Naff',UHNF:'UHNF',VANF:'VANF',UHMIC:'UH MICU',UHCIC:'UH CICU',VAMIC:'VA MICU',Jep:'Jep',OphElect:'ophtho elective',Elect:'elective',LME:'LME',POCUS:'POCUS',Vac:'vacation'};
 function nice(s){return NICE[s.base]||s.code;}
@@ -770,6 +793,10 @@ function copyText(txt){const msg=document.getElementById('em-msg');
   try{navigator.clipboard.writeText(txt).then(()=>{msg.textContent='Copied.';},()=>{msg.textContent='Could not copy. Select the text and copy it yourself.';});}catch(err){msg.textContent='Could not copy. Select the text and copy it yourself.';}}
 
 document.addEventListener('click',e=>{
+  const ns=e.target.closest('[data-sec]'); if(ns){const id=ns.dataset.sec;if(collapsed.has(id)){goTo(id);}else{const s=document.getElementById(id);const r=s.getBoundingClientRect();if(r.top>=0&&r.top<120){toggleSec(id);}else goTo(id);}return;}
+  if(e.target.id==='sec-all'){collapsed.clear();saveCollapsed();applyCollapsed();return;}
+  if(e.target.id==='sec-none'){document.querySelectorAll('section.sec').forEach(s=>collapsed.add(s.id));saveCollapsed();applyCollapsed();return;}
+  const sh=e.target.closest('section.sec > h2'); if(sh&&sh===sh.parentElement.querySelector('h2')){toggleSec(sh.parentElement.id);return;}
   const ha=e.target.closest('[data-hadd]'); if(ha){friends.push(ha.dataset.hadd);document.getElementById('hang-search').value='';save();renderHang();return;}
   const hr=e.target.closest('[data-hrm]'); if(hr){friends=friends.filter(k=>k!==hr.dataset.hrm);save();renderHang();return;}
   if(e.target.id==='hang-clear'){friends=[];save();renderHang();return;}
@@ -783,18 +810,18 @@ document.addEventListener('click',e=>{
   if(e.target.id==='em-close'||e.target.id==='emailbox'){closeEmail();return;}
   if(e.target.id==='em-copy'){copyText(document.getElementById('em-body').value);return;}
   if(e.target.id==='em-copysubj'){copyText(document.getElementById('em-subj').value);return;}
-  const b=e.target.closest('[data-blk]'); if(b){sel=+b.dataset.blk;shown=40;renderAll();document.getElementById('tradehead').scrollIntoView({behavior:'smooth',block:'start'});return;}
-  const a=e.target.closest('[data-add]'); if(a){const t=document.getElementById('cards')._all[+a.dataset.add];plan.push({who:t.p.key,blocks:t.blocks.slice()});save();renderAll();document.getElementById('strip').scrollIntoView({behavior:'smooth',block:'start'});return;}
-  const dy=e.target.closest('[data-day]'); if(dy){selDay=dy.dataset.day;renderDays();document.getElementById('dayhead-anchor').scrollIntoView({behavior:'smooth',block:'start'});return;}
+  const b=e.target.closest('[data-blk]'); if(b){sel=+b.dataset.blk;shown=40;renderAll();goTo('tradehead');return;}
+  const a=e.target.closest('[data-add]'); if(a){const t=document.getElementById('cards')._all[+a.dataset.add];plan.push({who:t.p.key,blocks:t.blocks.slice()});save();renderAll();goTo('strip');return;}
+  const dy=e.target.closest('[data-day]'); if(dy){selDay=dy.dataset.day;renderDays();goTo('dayhead-anchor');return;}
   const da=e.target.closest('[data-dadd]'); if(da){const box=document.getElementById('daycards');const [pi,k]=da.dataset.dadd.split('|');const x=box._ps[+pi], day=box._day;
     const o=k==='u'?null:x.opts[+k];
-    plan.push({type:'day',who:x.p.key,i:day.i,d:day.d,ml:day.l,j:o?o.j:null,dj:o?o.dj:null,pl:o?o.pl:null});save();renderAll();document.getElementById('strip').scrollIntoView({behavior:'smooth',block:'start'});return;}
+    plan.push({type:'day',who:x.p.key,i:day.i,d:day.d,ml:day.l,j:o?o.j:null,dj:o?o.dj:null,pl:o?o.pl:null});save();renderAll();goTo('strip');return;}
   const r=e.target.closest('[data-rm]'); if(r){plan.splice(+r.dataset.rm,1);save();renderAll();return;}
   if(e.target.id==='more'){shown+=40;renderCards();return;}
   if(e.target.id==='clearplan'){plan=[];save();renderAll();return;}
   if(e.target.id==='copyplan'){const msg=document.getElementById('copymsg');try{navigator.clipboard.writeText(planText()).then(()=>{msg.textContent='Copied.';},()=>{msg.textContent=planText();});}catch(err){msg.textContent=planText();}}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('emailbox').hidden)closeEmail();});
+document.addEventListener('keydown',e=>{const sh=e.target.closest&&e.target.closest('section.sec > h2');if(sh&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleSec(sh.parentElement.id);return;}if(e.key==='Escape'&&!document.getElementById('emailbox').hidden)closeEmail();});
 document.addEventListener('input',e=>{
   if(e.target.id==='hang-search'){renderHang();return;}
   if(e.target.id==='hang-date'){const v=e.target.value;if(v){const [y,m,d]=v.split('-').map(Number);whoDate=new Date(y,m-1,d);renderHang();}return;}
@@ -824,7 +851,7 @@ function start(key){
   if(key&&byKey[key]&&byKey[key].role!=='other'){setMe(key);save();}
   else {ME=null;}
   renderPicker();
-  if(ME){renderPrefs();renderGrid();renderAll();}
+  if(ME){renderPrefs();renderGrid();renderAll();renderNav();}
 }
 start(store.me);
 </script>
