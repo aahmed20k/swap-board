@@ -205,6 +205,7 @@ section.sec{scroll-margin-top:52px}
     <span><span class="chip silver">Silver</span> one day off</span>
     <span><span class="chip black">Black</span> long or medium both days</span>
     <span>Day letters: L long, M medium, S short, H happy. Outlined cells are Sat and Sun.</span>
+    <span>VA MICU: C call, h helper (until about 4-5 PM), H happy. Weekend is Fri–Sun, and a happy day there is a day off.</span>
   </div>
   <div id="planbox"></div>
 </section>
@@ -356,9 +357,17 @@ function days(slot,i){
 const LIGHT=['jep','oph','vac'];
 const BACKUP=['Elect','LME','POCUS'];
 function isBackup(s){return BACKUP.includes(s.base);}
+// VA MICU runs a 3-day cycle: call (long day), helper (stay to about 4-5 PM), happy (leave when work is done).
+// Happy days on Fri, Sat or Sun are days off. Weekend on VA MICU means Fri-Sun.
+const VAMIC_WE=[[4,5,6],[11,12,13]];
+function vamicDays(slot,i){
+  const c=D.calls[i+'|'+slot.owner]; if(!c)return null;
+  const k=c.indexOf('x'); if(k<0)return null;
+  return c.split('').map((ch,d)=>['x','h','H'][(((d-k)%3)+3)%3]);
+}
 function baseDays(slot,i){
   if(LIGHT.includes(slot.cat)||isBackup(slot))return Array(D.blocks[i].days).fill('');
-  if(slot.cat==='vamic'){const c=D.calls[i+'|'+slot.owner];return c?c.split('').map(ch=>ch==='x'?'x':'.'):null;}
+  if(slot.cat==='vamic')return vamicDays(slot,i);
   const ds=days(slot,i);
   if(ds&&slot.cat==='hell'){ // Hellerstein: weekend short/happy days are off, and every weekend has at least one day off (the lighter day, Sunday on a tie)
     const R={H:0,S:1,M:2,L:3};
@@ -368,14 +377,21 @@ function baseDays(slot,i){
   return ds;
 }
 function dsFor(slot,i,ov){const b=baseDays(slot,i);if(!b)return null;const ds=b.slice();if(ov)for(const k in ov)ds[k]=ov[k];return ds;}
-function isOff(cat,l){ if(l===''||l==='X')return true; if(cat==='hell')return l==='H'||l==='S'; if(['uhgm','uhsub','rat','va'].includes(cat))return l==='S'||l==='H'; return false;}
-function isWork(cat,l){ if(!l||l==='X')return false; if(cat==='hell')return l==='L'||l==='M'; if(['uhgm','uhsub','rat','va'].includes(cat))return l==='L'||l==='M'; if(cat==='vamic')return l==='x'; if(LIGHT.includes(cat))return 'LMSx'.includes(l); return false;}
+function isOff(cat,l,d){ if(l===''||l==='X')return true; if(cat==='vamic')return l==='H'&&d!==undefined&&[4,5,6].includes(d%7); if(cat==='hell')return l==='H'||l==='S'; if(['uhgm','uhsub','rat','va'].includes(cat))return l==='S'||l==='H'; return false;}
+function isWork(cat,l){ if(!l||l==='X')return false; if(cat==='hell')return l==='L'||l==='M'; if(['uhgm','uhsub','rat','va'].includes(cat))return l==='L'||l==='M'; if(cat==='vamic')return l==='x'||l==='h'; if(LIGHT.includes(cat))return 'LMSx'.includes(l); return false;}
 function wkinfo(slot,i,ov){
   const hasOv=!!(ov&&Object.keys(ov).length);
   if(slot.cat==='vac'&&!hasOv)return null;
-  const ds=dsFor(slot,i,ov); if(!ds)return null;
+  const ds=dsFor(slot,i,ov); if(!ds&&slot.cat!=='vamic')return null;
   const light=LIGHT.includes(slot.cat)||isBackup(slot);
-  if(slot.cat==='vamic')return {ds,w:[],offDays:0,blacks:0,light:false,vamic:true};
+  if(slot.cat==='vamic'){ // Fri-Sun weekends; any 3 days in a row hold exactly one happy day, so each weekend has one day off even when call days aren't loaded
+    const w=[]; let offDays=0,blacks=0;
+    for(const win of VAMIC_WE){ if(win[2]>=D.blocks[i].days)continue;
+      const n=ds?win.filter(d=>isOff('vamic',ds[d],d)).length:1; offDays+=n;
+      const kind=n>=2?'golden':n===1?'silver':'black'; if(kind==='black')blacks++;
+      w.push({kind,a:ds?win.map(d=>ds[d]).join(''):'',b:'',sat:addDays(d0(i),win[0])}); }
+    return {ds,w,offDays,blacks,light:false,vamic:true};
+  }
   const w=[]; let offDays=0,blacks=0;
   for(const s of [5,12]){ if(s+1>=ds.length)continue; const a=ds[s],b=ds[s+1];
     const n=(isOff(slot.cat,a)?1:0)+(isOff(slot.cat,b)?1:0); offDays+=n;
@@ -391,7 +407,7 @@ function score(slot,i,forMe){
   return v;
 }
 function offCount(slot,i,ov){
-  if(['icu','nf','vamic','unk'].includes(slot.cat))return null;
+  if(['icu','nf','unk'].includes(slot.cat))return null;
   if(isBackup(slot)){const b=dsFor(slot,i,ov);return b.filter((l,d)=>(l===''||l==='X')&&(d%7===5||d%7===6)).length;}
   if(slot.cat==='x')return 4;
   const ds=dsFor(slot,i,ov);
@@ -440,11 +456,12 @@ function canDo(slot,taker,giver){
 // rendering helpers
 function cellClass(l){return l==='x'?'L':l==='X'?'sw':(l==='L'||l==='M')?l:'';}
 function cellText(l){return l==='X'?'O':l==='.'?'':l==='x'?'C':l;}
+function isWe(slot,d){return d%7===5||d%7===6||(slot.cat==='vamic'&&d%7===4);}
 function daysHTML(slot,i,ov){
   const k=wkinfo(slot,i,ov); if(!k)return '';
-  const cells=!k.ds?'':k.ds.map((l,d)=>'<span class="'+cellClass(l)+((d%7===5||d%7===6)?' we':'')+'">'+cellText(l)+'</span>').join('');
+  const cells=!k.ds?'':k.ds.map((l,d)=>'<span class="'+cellClass(l)+(isWe(slot,d)?' we':'')+'">'+cellText(l)+'</span>').join('');
   const lt=l=>l==='X'?'O':l;
-  const chips=k.w.map(w=>'<span class="chip '+w.kind+'">'+md(w.sat)+' '+({golden:'Golden',silver:'Silver',black:'Black',works:'Works both'}[w.kind])+(w.a||w.b?' <span class="mono">'+lt(w.a)+lt(w.b)+'</span>':'')+'</span>').join('');
+  const chips=k.w.map(w=>'<span class="chip '+w.kind+'">'+md(w.sat)+' '+({golden:'Golden',silver:'Silver',black:'Black',works:'Works both'}[w.kind])+(k.vamic&&!k.ds?' <span class="note">1 of Fri–Sun off</span>':'')+(w.a||w.b?' <span class="mono">'+lt(w.a)+lt(w.b)+'</span>':'')+'</span>').join('');
   return (cells?'<div class="days" aria-label="daily call pattern">'+cells+'</div>':'')+'<div class="wk">'+chips+'</div>';
 }
 function slotHTML(slot,i,cls){
@@ -564,7 +581,7 @@ function renderCards(){
 
 // ---------- day swaps ----------
 const W8={L:3,M:2,S:1.5,x:3};
-function letterName(cat,l){if(cat==='vamic'||l==='x')return 'call';return {L:'long call',M:'medium call',S:'short call'}[l]||'';}
+function letterName(cat,l){if(l==='x')return 'call';if(cat==='vamic'&&l==='h')return 'helper day';return {L:'long call',M:'medium call',S:'short call'}[l]||'';}
 function isFreeSlot(s){return s.cat==='jep'||s.cat==='oph'||isBackup(s);}
 function freeWord(s){return s.cat==='oph'?'ophtho elective':isBackup(s)?'elective':'Jep';}
 function myWorkDays(){
@@ -678,7 +695,8 @@ function dayStatus(p,dt,slotsCache){
     case s.base==='TT': return we?'unk':'work';          // twilight team works evenings
     case s.base==='Eckel': return we?'maybe':'eve';       // consults: one weekend day off
     case LIGHT.includes(s.cat)||s.cat==='x': return we?'off':'eve';
-    case s.cat==='vamic': { const ds=dsFor(s,i); if(!ds)return 'maybe'; return ds[d]==='x'?'work':'eve'; }
+    case s.cat==='vamic': { const ds=dsFor(s,i); if(!ds)return 'maybe'; const l=ds[d];
+      if(l==='x')return 'work'; if(l==='H')return [0,5,6].includes(w)?'off':'eve'; return we?'work':'eve'; } // helper: on the weekend you're in until about 4-5 PM
   }
   const ds=dsFor(s,i); if(!ds)return we?'unk':'maybe'; const l=ds[d];
   if(s.cat==='hell'){ if(we)return (l==='H'||l==='S')?'off':'work'; return l==='L'?'work':'eve'; }
