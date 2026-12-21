@@ -348,16 +348,16 @@ function baseDays(slot,i){
   if(LIGHT.includes(slot.cat)||isBackup(slot))return Array(D.blocks[i].days).fill('');
   if(slot.cat==='vamic'){const c=D.calls[i+'|'+slot.owner];return c?c.split('').map(ch=>ch==='x'?'x':'.'):null;}
   const ds=days(slot,i);
-  if(ds&&slot.cat==='hell'){ // Hellerstein: one day off every weekend; assume it is the lighter day (Sunday on a tie)
+  if(ds&&slot.cat==='hell'){ // Hellerstein: weekend short/happy days are off, and every weekend has at least one day off (the lighter day, Sunday on a tie)
     const R={H:0,S:1,M:2,L:3};
-    for(const s of [5,12]){ if(s+1>=ds.length)continue; if(ds[s]==='H'||ds[s+1]==='H')continue;
+    for(const s of [5,12]){ if(s+1>=ds.length)continue; if('SH'.includes(ds[s])||'SH'.includes(ds[s+1]))continue;
       if(R[ds[s]]<R[ds[s+1]])ds[s]='H'; else ds[s+1]='H'; }
   }
   return ds;
 }
 function dsFor(slot,i,ov){const b=baseDays(slot,i);if(!b)return null;const ds=b.slice();if(ov)for(const k in ov)ds[k]=ov[k];return ds;}
-function isOff(cat,l){ if(l===''||l==='X')return true; if(cat==='hell')return l==='H'; if(['uhgm','uhsub','rat','va'].includes(cat))return l==='S'||l==='H'; return false;}
-function isWork(cat,l){ if(!l||l==='X')return false; if(cat==='hell')return 'LMS'.includes(l); if(['uhgm','uhsub','rat','va'].includes(cat))return l==='L'||l==='M'; if(cat==='vamic')return l==='x'; if(LIGHT.includes(cat))return 'LMSx'.includes(l); return false;}
+function isOff(cat,l){ if(l===''||l==='X')return true; if(cat==='hell')return l==='H'||l==='S'; if(['uhgm','uhsub','rat','va'].includes(cat))return l==='S'||l==='H'; return false;}
+function isWork(cat,l){ if(!l||l==='X')return false; if(cat==='hell')return l==='L'||l==='M'; if(['uhgm','uhsub','rat','va'].includes(cat))return l==='L'||l==='M'; if(cat==='vamic')return l==='x'; if(LIGHT.includes(cat))return 'LMSx'.includes(l); return false;}
 function wkinfo(slot,i,ov){
   const hasOv=!!(ov&&Object.keys(ov).length);
   if(slot.cat==='vac'&&!hasOv)return null;
@@ -384,7 +384,7 @@ function offCount(slot,i,ov){
   if(slot.cat==='x')return 4;
   const ds=dsFor(slot,i,ov);
   if(slot.cat==='vac')return ds.filter(l=>l===''||l==='X').length;
-  if(slot.cat==='hell')return ds?ds.filter((l,d)=>(l==='H'||l==='X')&&[0,4,5,6].includes(d%7)).length:null;
+  if(slot.cat==='hell')return ds?ds.filter((l,d)=>((l==='H'||l==='X')&&[0,4,5,6].includes(d%7))||(l==='S'&&(d%7===5||d%7===6))).length:null;
   const k=wkinfo(slot,i,ov); return k?k.offDays:null;
 }
 function partner(i){const n=parseInt(D.blocks[i].id);return D.blocks.findIndex((b,j)=>j!==i&&parseInt(b.id)===n);}
@@ -669,7 +669,7 @@ function dayStatus(p,dt,slotsCache){
     case s.cat==='vamic': { const ds=dsFor(s,i); if(!ds)return 'maybe'; return ds[d]==='x'?'work':'eve'; }
   }
   const ds=dsFor(s,i); if(!ds)return we?'unk':'maybe'; const l=ds[d];
-  if(s.cat==='hell'){ if(we)return l==='H'?'off':'work'; return l==='L'?'work':'eve'; }
+  if(s.cat==='hell'){ if(we)return (l==='H'||l==='S')?'off':'work'; return l==='L'?'work':'eve'; }
   if(we)return (l==='S'||l==='H')?'off':'work';
   return l==='L'?'work':'eve';                            // weekday: only long call keeps you late
 }
